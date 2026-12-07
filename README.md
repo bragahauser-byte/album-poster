@@ -9,13 +9,20 @@ Não é uma retrospectiva de streaming. É uma ferramenta para criar um objeto g
 
 **A capa fornece a matéria cromática. A música fornece os dados. O sistema transforma os dois em composição.**
 
-## Rodar o protótipo
+## Abrir
 
-Não há dependências nem etapa de build. Sirva a pasta do repositório com qualquer servidor estático e abra `/app/`:
+**https://bragahauser-byte.github.io/album-poster/**: a página de entrada, com pôsteres gerados ao vivo, e o editor em [`/app/`](https://bragahauser-byte.github.io/album-poster/app/).
+
+A publicação é automática: a cada atualização do `main`, o workflow `.github/workflows/pages.yml` roda os testes e publica `index.html`, `landing/` e `app/` no GitHub Pages.
+
+## Rodar localmente
+
+Não há dependências nem etapa de build. Sirva a pasta do repositório com qualquer servidor estático:
 
 ```
 npx serve .            # ou: python -m http.server
-# http://localhost:3000/app/
+# http://localhost:3000/        entrada
+# http://localhost:3000/app/    editor
 ```
 
 Testes do motor (Node 20 ou mais novo):
@@ -54,8 +61,10 @@ npm test
 ## Código
 
 ```
+index.html, landing/               página de entrada (pôsteres renderizados ao vivo)
 app/
   index.html, style.css, main.js   editor
+  render-worker.js                 renderização fora da thread principal (Web Worker)
   demo-data.js                     três álbuns inventados (demonstração)
   engine/
     rng.js       fluxos pseudoaleatórios semeados
