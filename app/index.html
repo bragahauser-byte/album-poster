@@ -14,6 +14,7 @@
       <header class="panel-head">
         <button class="sheet-handle" id="sheetHandle" aria-label="Show or hide controls"><span></span></button>
         <div class="brand">
+          <a class="back-link meta" href="../">← About the project</a>
           <h1>Album Poster</h1>
           <p class="meta">Working title · prototype v<span id="algo"></span></p>
         </div>
@@ -25,6 +26,10 @@
 
     <main class="stage" id="stage">
       <div class="stage-scroll" id="stageScroll">
+        <figure class="compare-pane" id="comparePane" hidden>
+          <img id="compareImg" alt="Kept version of the poster">
+          <figcaption class="meta" id="compareCap"></figcaption>
+        </figure>
         <div class="poster-frame" id="posterFrame">
           <canvas id="posterA" aria-label="Generated poster"></canvas>
           <canvas id="posterB" aria-hidden="true"></canvas>
@@ -38,6 +43,7 @@
         <button class="tool" id="zoomIn" aria-label="Zoom in">+</button>
         <span class="sep"></span>
         <button class="tool label" id="variation">Variation</button>
+        <button class="tool label" id="compareBtn" aria-pressed="false" title="Compare with a kept version">Compare</button>
         <button class="tool label primary" id="quickExport">Export</button>
       </div>
     </main>

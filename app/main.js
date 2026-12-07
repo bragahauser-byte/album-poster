@@ -1,7 +1,7 @@
 // Album Poster — editor. Everything runs in the browser: listening data,
 // covers and palettes stay on this device (localStorage), nothing is sent.
 import { ALGORITHM, DEFAULT_SETTINGS, FAMILIES, PATHS, SHEET, compose } from "./engine/compose.js"
-import { PAPERS, posterSvg, posterText, renderPoster } from "./engine/render.js"
+import { PAPERS, hoursAndMinutes, posterSvg, posterText, renderPoster } from "./engine/render.js"
 import { extractPalette } from "./engine/palette.js"
 import { DEMO_RECIPE } from "./demo-data.js"
 
@@ -19,6 +19,7 @@ const h = (tag, attrs = {}, ...kids) => {
 }
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const STORE = "album-poster/recipe/v1"
+const VERSIONS = "album-poster/versions/v1"
 const FONT = { display: "Cormorant", text: '"Source Sans"', displayFamily: "Cormorant Garamond", textFamily: "Source Sans 3" }
 
 // ── state ────────────────────────────────────────────────────────────────────
@@ -36,6 +37,8 @@ const state = {
   zoom: "fit",
   scale: 1,
   comp: null,
+  versions: (() => { try { return JSON.parse(localStorage.getItem(VERSIONS)) || [] } catch { return [] } })(),
+  compare: null,
 }
 state.recipe.settings = { ...DEFAULT_SETTINGS, ...state.recipe.settings }
 state.selected = state.recipe.data.albums[0]?.id ?? null
@@ -47,7 +50,8 @@ const save = () => localStorage.setItem(STORE, JSON.stringify(state.recipe))
 
 // ── groups ───────────────────────────────────────────────────────────────────
 const GROUPS = [
-  { id: "period", title: "Your Music / Period", build: buildPeriod },
+  { id: "music", title: "Your Music", build: buildMusic },
+  { id: "period", title: "Period", build: buildPeriod, closed: true },
   { id: "albums", title: "Albums", build: buildAlbums },
   { id: "listening", title: "Listening Data", build: buildListening },
   { id: "color", title: "Color", build: buildColor },
@@ -71,7 +75,7 @@ function mountGroups() {
     bodies[g.id] = $(".group-body", node)
     wrap.append(node)
     $("#tabs").append(
-      h("button", { class: "chip", "data-tab": g.id, on: { click: () => showTab(g.id) } }, g.title.replace(" / Period", "")),
+      h("button", { class: "chip", "data-tab": g.id, on: { click: () => showTab(g.id) } }, g.title),
     )
   }
   showTab("albums")
@@ -137,7 +141,27 @@ function numberField(label, value, onSet, { placeholder = "auto" } = {}) {
   )
 }
 
-// 01 — period
+// 01 — your music: what the poster is made of, at a glance
+function buildMusic() {
+  const d = state.recipe.data
+  const st = state.comp?.stats
+  const fig = (n, label) => h("div", { class: "figure" }, h("b", {}, n), h("span", {}, label))
+  return [
+    h("div", { class: "figures" },
+      fig(albums().length, albums().length === 1 ? "album" : "albums"),
+      fig(st ? st.tracks : "—", "tracks"),
+      fig(st ? hoursAndMinutes(st.minutes) : "—", "listened"),
+      fig(st ? st.sessions : "—", "sessions")),
+    h("p", { class: "note" }, `${MONTHS[d.month - 1]} ${d.year}. Everything stays on this device: nothing you enter is sent anywhere.`),
+    h("div", { class: "row" },
+      h("button", { class: "btn small ghost", on: { click: () => { state.recipe = structuredClone(DEMO_RECIPE); state.recipe.settings = { ...DEFAULT_SETTINGS }; state.selected = albums()[0].id; changed(); refreshAll() } } }, "Load demo"),
+      h("button", { class: "btn small ghost", on: { click: () => { const id = uid(); d.albums = [{ id, title: "", artist: "", palette: [] }]; state.selected = id; changed(); refreshAll(); showTab("albums") } } }, "Start empty"),
+      h("label", { class: "btn small ghost file" }, "Open recipe",
+        h("input", { type: "file", accept: "application/json,.json", on: { change: (e) => e.target.files[0] && openRecipe(e.target.files[0]) } }))),
+  ]
+}
+
+// 02 — period
 function buildPeriod() {
   const d = state.recipe.data
   return [
@@ -148,9 +172,6 @@ function buildPeriod() {
       h("button", { class: "btn", "aria-label": "Previous year", on: { click: () => { d.year--; changed("period") } } }, "−"),
       h("div", { class: "value" }, d.year),
       h("button", { class: "btn", "aria-label": "Next year", on: { click: () => { d.year++; changed("period") } } }, "+")),
-    h("div", { class: "row" },
-      h("button", { class: "btn small ghost", on: { click: () => { state.recipe = structuredClone(DEMO_RECIPE); state.recipe.settings = { ...DEFAULT_SETTINGS }; state.selected = albums()[0].id; changed(); refreshAll() } } }, "Load demo"),
-      h("button", { class: "btn small ghost", on: { click: () => { const id = uid(); d.albums = [{ id, title: "", artist: "", palette: [] }]; state.selected = id; changed(); refreshAll(); showTab("albums") } } }, "Start empty")),
     h("p", { class: "note" }, "The month is read day by day: what you heard first is laid down first, and later listening pushes it outward."),
   ]
 }
@@ -348,11 +369,69 @@ function buildComposition() {
         h("div", { class: "seeds" }, state.seeds.map((s) =>
           h("button", { class: "chip", "aria-pressed": String(s === state.recipe.seed), on: { click: () => setSeed(s) } }, s)))),
     h("p", { class: "note" }, "Same data, same seed and same algorithm version: the same poster. Another seed is a variation of the same month."),
+    buildVersions(),
     slider("Border", "border", { min: 0, max: 20, step: 1, fmt: (v) => `${v} mm` }),
     h("label", { class: "toggle" }, "Reading key on the poster",
       h("input", { type: "checkbox", checked: st.text, on: { change: (e) => { st.text = e.target.checked; changed() } } })),
   ]
 }
+// versions: keep a poster to compare with, or to go back to
+function buildVersions() {
+  const list = h("div", { class: "versions" },
+    state.versions.map((v, i) =>
+      h("div", { class: "version", "aria-current": String(state.compare === i) },
+        h("img", { src: v.thumb, alt: `Kept version ${i + 1}` }),
+        h("div", { class: "v-meta" }, h("b", {}, `Seed ${v.recipe.seed}`), h("span", {}, `${FAMILIES[v.recipe.settings.family]?.label ?? ""} · ${v.recipe.data.albums.length} albums`)),
+        h("div", { class: "v-tools" },
+          h("button", { class: "btn small", "aria-pressed": String(state.compare === i), on: { click: () => setCompare(state.compare === i ? null : i) } }, "Compare"),
+          h("button", { class: "btn small ghost", on: { click: () => restoreVersion(i) } }, "Restore"),
+          h("button", { class: "btn icon", "aria-label": "Forget version", on: { click: () => forgetVersion(i) } }, "×")))))
+  return h("div", { class: "field" },
+    h("span", { class: "label-row" }, "Versions", h("output", {}, state.versions.length ? `${state.versions.length} kept` : "")),
+    list,
+    h("button", { class: "btn wide", on: { click: keepVersion } }, "Keep this version"))
+}
+function storeVersions() {
+  try { localStorage.setItem(VERSIONS, JSON.stringify(state.versions)) } catch { state.versions.shift(); storeVersions() }
+}
+function keepVersion() {
+  const c = document.createElement("canvas")
+  c.width = 300
+  c.height = Math.round((300 * SHEET.h) / SHEET.w)
+  c.getContext("2d").drawImage(front, 0, 0, c.width, c.height)
+  state.versions = [...state.versions, { recipe: structuredClone(state.recipe), thumb: c.toDataURL("image/jpeg", 0.82) }].slice(-8)
+  storeVersions()
+  setCompare(state.versions.length - 1)
+}
+function restoreVersion(i) {
+  state.recipe = structuredClone(state.versions[i].recipe)
+  state.selected = albums()[0]?.id ?? null
+  setCompare(null)
+  changed()
+  refreshAll()
+}
+function forgetVersion(i) {
+  state.versions.splice(i, 1)
+  storeVersions()
+  setCompare(state.compare === i ? null : state.compare > i ? state.compare - 1 : state.compare)
+}
+function setCompare(i) {
+  state.compare = i
+  const pane = $("#comparePane")
+  pane.hidden = i == null
+  $("#stageScroll").classList.toggle("comparing", i != null)
+  $("#compareBtn").setAttribute("aria-pressed", String(i != null))
+  $("#compareBtn").disabled = !state.versions.length
+  if (i != null) {
+    const v = state.versions[i]
+    $("#compareImg").src = v.thumb
+    $("#compareCap").textContent = `Kept · seed ${v.recipe.seed} · ${FAMILIES[v.recipe.settings.family]?.label ?? ""}`
+  }
+  refresh("composition")
+  applyZoom()
+  schedule()
+}
+
 function setSeed(s) {
   state.recipe.seed = s
   if (!state.seeds.includes(s)) state.seeds = [...state.seeds, s].slice(-6)
@@ -388,15 +467,28 @@ function download(blob, name) {
   h("a", { href: url, download: name }).click()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
+let exporting = false
 async function exportPng(width, tag) {
-  const comp = compose(state.recipe)
-  const c = document.createElement("canvas")
+  if (exporting) return
+  exporting = true
+  const qe = $("#quickExport")
+  const label = qe.textContent
   exportBar.hidden = false
-  await renderPoster(comp, c, {
-    width, makeCanvas: (w, hh) => new OffscreenCanvas(w, hh), meta: FONT,
-    onProgress: (f) => { exportBar.firstChild.style.width = `${Math.round(f * 100)}%` },
-  })
-  c.toBlob((b) => { download(b, fileName("png", tag)); exportBar.hidden = true }, "image/png")
+  const progress = (f) => {
+    exportBar.firstChild.style.width = `${Math.round(f * 100)}%`
+    qe.textContent = f < 1 ? `${Math.round(f * 100)}%` : label
+  }
+  try {
+    const blob = await renderJob({ kind: "png", recipe: structuredClone(state.recipe), width }, progress)
+    download(blob, fileName("png", tag))
+    alertLine(`Exported ${width} × ${Math.round((width * SHEET.h) / SHEET.w)} px.`)
+  } catch (e) {
+    alertLine(`Export failed: ${e.message}`)
+  } finally {
+    exporting = false
+    exportBar.hidden = true
+    qe.textContent = label
+  }
 }
 function exportSvg() {
   download(new Blob([posterSvg(compose(state.recipe), FONT)], { type: "image/svg+xml" }), fileName("svg"))
@@ -443,24 +535,63 @@ function schedule() {
   clearTimeout(timer)
   timer = setTimeout(draw, 90)
 }
+// Rendering runs in a module worker (render-worker.js); browsers without
+// module workers or OffscreenCanvas fall back to this thread.
+let worker = null
+try {
+  if ("OffscreenCanvas" in self && "transferToImageBitmap" in OffscreenCanvas.prototype) worker = new Worker("render-worker.js", { type: "module" })
+} catch { worker = null }
+let jobId = 0
+const jobs = new Map()
+if (worker) {
+  worker.onmessage = ({ data }) => {
+    const j = jobs.get(data.id)
+    if (!j) return data.bitmap?.close()
+    if (data.progress != null) return j.progress?.(data.progress)
+    jobs.delete(data.id)
+    data.error ? j.reject(new Error(data.error)) : j.resolve(data.bitmap ?? data.blob)
+  }
+  worker.onerror = () => { worker = null; for (const j of jobs.values()) j.reject(new Error("worker")); jobs.clear() }
+}
+function renderJob(job, progress) {
+  if (!worker) return renderHere(job, progress)
+  const id = ++jobId
+  // a newer preview replaces an older one: the older promise never settles
+  if (job.kind === "preview") for (const [k, j] of jobs) if (j.kind === "preview") jobs.delete(k)
+  return new Promise((resolve, reject) => {
+    jobs.set(id, { resolve, reject, progress, kind: job.kind })
+    worker.postMessage({ ...job, id })
+  }).catch((e) => (e.message === "worker" ? renderHere(job, progress) : Promise.reject(e)))
+}
+async function renderHere(job, progress) {
+  await document.fonts.ready
+  const c = new OffscreenCanvas(1, 1)
+  await renderPoster(compose(job.recipe), c, { width: job.width, makeCanvas: (w, hh) => new OffscreenCanvas(w, hh), meta: FONT, onProgress: progress })
+  return job.kind === "png" ? c.convertToBlob({ type: "image/png" }) : c.transferToImageBitmap()
+}
 async function draw() {
   const my = ++ticket
   frame.classList.add("busy")
-  await document.fonts.ready
   const comp = compose(state.recipe)
   state.comp = comp
-  const target = Math.min(2000, Math.max(600, Math.round(frame.clientWidth * Math.min(2, devicePixelRatio || 1))))
-  for (const width of [Math.min(420, target), target]) {
-    await renderPoster(comp, back, { width, makeCanvas: (w, hh) => new OffscreenCanvas(w, hh), meta: FONT })
-    if (my !== ticket) return
-    swap()
-    if (width === target) break
-    await new Promise((r) => setTimeout(r, 30))
-    if (my !== ticket) return
-  }
-  frame.classList.remove("busy")
+  refresh("music")
   ambient(comp)
   info(comp)
+  const target = Math.min(2000, Math.max(600, Math.round(frame.clientWidth * Math.min(2, devicePixelRatio || 1))))
+  const t0 = performance.now()
+  for (const width of [Math.min(420, target), target]) {
+    let bitmap
+    try { bitmap = await renderJob({ kind: "preview", recipe: structuredClone(state.recipe), width }) } catch (e) { alertLine(`Could not draw the poster: ${e.message}`); break }
+    if (my !== ticket) return bitmap.close?.()
+    back.width = bitmap.width
+    back.height = bitmap.height
+    back.getContext("2d").drawImage(bitmap, 0, 0)
+    bitmap.close?.()
+    swap()
+    if (width === target) break
+  }
+  frame.classList.remove("busy")
+  frame.dataset.ms = Math.round(performance.now() - t0)
 }
 function swap() {
   back.classList.remove("back")
@@ -489,13 +620,15 @@ function fitWidth() {
   const cs = getComputedStyle(scroller)
   const w = scroller.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
   const hh = scroller.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
-  return Math.max(160, Math.min(w, (hh * SHEET.w) / SHEET.h))
+  const cw = state.compare != null ? (w - 24) / 2 : w
+  return Math.max(140, Math.min(cw, (hh * SHEET.w) / SHEET.h))
 }
 function applyZoom() {
   const fit = fitWidth()
   // 1:1 uses CSS millimetres (96 px per inch): close to, not exactly, paper size
   const w = state.zoom === "fit" ? fit : state.zoom === "real" ? (SHEET.w / 25.4) * 96 : fit * state.scale
   frame.style.setProperty("--pw", `${Math.round(w)}px`)
+  $("#comparePane").style.setProperty("--pw", `${Math.round(w)}px`)
   scroller.style.placeItems = w > fit + 1 ? "start center" : "center"
 }
 $("#zoomFit").onclick = () => { state.zoom = "fit"; state.scale = 1; applyZoom(); schedule() }
@@ -503,6 +636,7 @@ $("#zoomReal").onclick = () => { state.zoom = "real"; applyZoom(); schedule() }
 $("#zoomIn").onclick = () => { state.zoom = "scale"; state.scale = Math.min(4, (state.scale || 1) * 1.25); applyZoom(); schedule() }
 $("#zoomOut").onclick = () => { state.zoom = "scale"; state.scale = Math.max(0.5, (state.scale || 1) / 1.25); applyZoom(); schedule() }
 $("#variation").onclick = variation
+$("#compareBtn").onclick = () => setCompare(state.compare == null ? state.versions.length - 1 : null)
 $("#quickExport").onclick = () => exportPng(3508, "A3-300dpi")
 $("#sheetHandle").onclick = () => openSheet(!$("#panel").classList.contains("open"))
 new ResizeObserver(() => { applyZoom(); schedule() }).observe(scroller)
@@ -514,5 +648,6 @@ mountGroups()
 refreshAll()
 if (matchMedia("(max-width: 760px)").matches) openSheet(false)
 $("#demoFlag").hidden = !albums().some((a) => a.demo)
+$("#compareBtn").disabled = !state.versions.length
 applyZoom()
 schedule()
