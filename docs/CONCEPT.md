@@ -50,8 +50,27 @@ São hipóteses para a fase de pesquisa, não especificação:
 4. **Legibilidade em segunda leitura.** O pôster pode trazer, em tipografia pequena e cuidadosa, a chave de leitura: álbuns, período, edição. O primeiro impacto é a imagem.
 5. **Qualidade de impressão.** O formato é pensado para imprimir, com proporção de pôster, vetor sempre que possível e exportação em alta resolução.
 
-## O que fica fora do conceito
+## Direção de dezembro de 2026: música como matéria
+
+O conceito acima continua valendo. A nova direção define **como** os dados viram forma, sem trocar a base:
+
+- **Matéria.** O pôster é o registro de um processo físico simulado: tinta pingada na água, um dia de cada vez, deformada pela vibração da música e transferida ao papel (suminagashi).
+- **Tempo como camada.** O que foi ouvido primeiro é empurrado para fora e afunda; o fim do mês fica nítido na superfície. A ordem do mês fica escrita nos anéis.
+- **Som move o meio.** A música de cada semana vira ondas que deformam a água, uma por álbum, interferindo entre si.
+- **Um motor, três comportamentos.** Flow / Ribbon, Interference / Rings e Cloud / Diffusion são pesos sobre os mesmos gestos.
+
+Os princípios 1 a 5 continuam:
+- sistema, não template;
+- a capa é fonte de cor;
+- determinismo;
+- legibilidade em segunda leitura;
+- impressão.
+
+O princípio de que "todo dado opcional precisa ter um comportamento visual quando falta" agora está implementado: o que falta é estimado, e a interface avisa.
+
+Detalhes em [`ART_DIRECTION.md`](ART_DIRECTION.md) e [`GENERATION_SYSTEM.md`](GENERATION_SYSTEM.md).
+
+## O que ainda fica fora
 
 - Um nome ou uma marca.
-- Uma linguagem gráfica fechada: ela sai da pesquisa e dos primeiros esboços.
-- Qualquer escolha de tecnologia.
+- A identidade visual definitiva do produto. A interface atual é a de um protótipo.

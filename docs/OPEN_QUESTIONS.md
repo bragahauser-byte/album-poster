@@ -3,15 +3,23 @@
 ## Identidade
 
 - **Nome do produto.** Em aberto de propósito. `album-poster` é só o nome técnico do repositório.
-- **Linguagem gráfica.** Sai da fase 1 (pesquisa visual), não deve ser decidida antes.
+- **Linguagem gráfica.** Primeira direção definida (`ART_DIRECTION.md`). Ainda falta conferir contra a imagem `references/04-desired-fluid-poster-color-language.webp`, que não está no repositório.
+- **Tipografia definitiva.** O protótipo usa Cormorant Garamond e Source Sans 3 (OFL). Candidatas a testar: Instrument Serif, Fraunces e Newsreader, ou uma fonte comercial licenciada.
 
 ## Stack
 
-Nenhuma escolhida. As questões a responder antes:
-- Saída principal em SVG (vetor, impressão) ou canvas/WebGL (texturas, efeitos)? Ou as duas?
-- O gerador roda no navegador, num servidor ou nos dois (para exportar em alta resolução)?
-- Precisa de backend? A primeira versão pode ser totalmente local.
-- Onde guardar o arquivo de meses: no aparelho, ou com conta e sincronização?
+**Decidido para o protótipo (07/12/2026):**
+- HTML, CSS e JavaScript (módulos ES), sem dependências nem build;
+- geometria vetorial em milímetros, raster com Canvas 2D;
+- tudo local no navegador, sem backend;
+- testes com `node --test`.
+
+Motivo: a geometria de marmorização é vetorial e barata, e a textura precisa de controle por pixel. Assim tanto o SVG quanto o PNG de 300 DPI saem do mesmo modelo.
+
+Ainda em aberto:
+- **Raster:** WebGL ou WebGPU para a textura em tempo real, se a prévia precisar ficar mais rápida ou animada; e Web Worker com OffscreenCanvas para a exportação.
+- **Arquivo de meses:** no aparelho, ou com conta e sincronização?
+- **Framework:** só se a interface crescer a ponto de pedir um.
 
 ## Dados
 
@@ -38,6 +46,20 @@ Nada será integrado antes de responder:
 - **Música:** o projeto não usa nem distribui áudio.
 - **Scraping:** fora de cogitação, tanto de capas quanto de plataformas.
 - **Licença do código e dos pôsteres gerados:** a definir. Quem é o autor do pôster gerado? A pessoa, o sistema ou os dois?
+
+## Impressão
+
+- **CMYK:** o navegador gera sRGB. Converter com o perfil da gráfica, fora da ferramenta, ou gerar CMYK num serviço próprio no futuro.
+- **PNG sem metadados:** ainda não gravamos DPI (pHYs) nem o perfil ICC dentro do arquivo.
+- **Formatos maiores:** A2 a 300 DPI dá cerca de 35 MP. É preciso testar memória no navegador ou gerar em blocos.
+- **SVG com textura:** hoje o SVG traz só as formas. Vale embutir a textura como imagem, ou usar filtros SVG?
+
+## Dados de áudio
+
+- As características sonoras (energia, andamento, tom) poderiam guiar a turbulência e a frequência das ondas.
+- Só entram se houver uma fonte com termos que permitam esse uso, e com consentimento.
+- Os termos atuais das plataformas não foram verificados para isso.
+- Nada é inferido do gênero.
 
 ## Produto
 
