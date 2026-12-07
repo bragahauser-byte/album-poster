@@ -1,36 +1,75 @@
 # album-poster
 
-> **Fase de conceito.** Ainda não existe aplicação funcional, código ou interface. Este repositório guarda a ideia, as referências estudadas e as perguntas em aberto, para que o desenvolvimento comece com a direção clara. `album-poster` é um nome técnico provisório. O nome do produto ainda não foi escolhido.
+> **Protótipo funcional (v0.1.0).** Uma ferramenta web de design gráfico generativo: o mês de escuta de uma pessoa vira um pôster de tinta flutuante. `album-poster` é um nome técnico provisório; o nome do produto ainda não foi escolhido.
 
-## A ideia
+Não é uma retrospectiva de streaming. É uma ferramenta para criar um objeto gráfico. A pessoa informa os álbuns que ouviu num mês e, se quiser, as faixas favoritas, as reproduções, o tempo de escuta e os dias. O sistema trata isso como os gestos de quem faz suminagashi:
+- cada sessão de escuta pinga tinta na água, com as cores do álbum;
+- cada semana de música faz a superfície vibrar;
+- no fim, o papel recebe o que ficou.
 
-Uma aplicação web interativa que transforma o repertório musical de uma pessoa num período (um mês, por exemplo) em um pôster gráfico autoral.
+**A capa fornece a matéria cromática. A música fornece os dados. O sistema transforma os dois em composição.**
 
-A pessoa informa:
-- os álbuns que ouviu;
-- as faixas favoritas;
-- quando souber, quantas vezes ouviu e por quanto tempo;
-- a ordem de preferência.
+## Rodar o protótipo
 
-O sistema interpreta esses dados como variáveis de composição: paleta, distribuição, densidade, formas, texturas, escala tipográfica e ritmo. O resultado é um pôster que representa aquela experiência musical.
+Não há dependências nem etapa de build. Sirva a pasta do repositório com qualquer servidor estático e abra `/app/`:
 
-O objetivo é um pôster de design gráfico, com direção de arte. **Não** é um relatório de streaming nem uma grade de capas.
+```
+npx serve .            # ou: python -m http.server
+# http://localhost:3000/app/
+```
+
+Testes do motor (Node 20 ou mais novo):
+
+```
+npm test
+```
+
+## O que o protótipo faz
+
+- **Editor em dois territórios:**
+  - à esquerda, um painel de controles em oito grupos: Your Music / Period, Albums, Listening Data, Color, Flow, Texture, Composition e Export;
+  - à direita, o pôster A3 grande, com zoom e aproximação do tamanho real.
+- **Três álbuns de demonstração**, inventados e identificados como tal na interface.
+- **Álbuns:** adicionar, editar, remover e reordenar (arrastando ou com setas). A ordem é a preferência.
+- **Dados de escuta por álbum:** reproduções, minutos, faixas, dias do mês num calendário e faixas favoritas. Tudo é opcional, e o que falta é estimado e avisado.
+- **Paleta:** extraída de uma capa enviada pela pessoa, com k-means em OKLab e processamento local. A capa nunca aparece no pôster nem é guardada. A paleta também pode ser editada à mão.
+- **Três famílias de expressão do mesmo motor:** Flow / Ribbon, Interference / Rings e Cloud / Diffusion.
+- **Semente determinística e variações:** os mesmos dados, a mesma semente e a mesma versão geram o mesmo pôster.
+- **Exportação:** PNG A3 a 300 DPI (3508 × 4961), PNG de tela, SVG vetorial (sem textura) e a receita em JSON, que pode ser reaberta.
+- **Responsivo:** no celular, o pôster fica em destaque e os controles vão para uma folha inferior.
+- **Privacidade:** tudo roda no navegador, e os dados ficam no `localStorage` do aparelho. Nada é enviado.
 
 ## Documentação
 
 | Documento | Conteúdo |
 |---|---|
-| [`docs/CONCEPT.md`](docs/CONCEPT.md) | o conceito, os dados de entrada e como eles podem virar forma |
-| [`docs/REFERENCES.md`](docs/REFERENCES.md) | GenCup e Album Colors of the Year 2020: o que cada um faz e o que interessa aqui |
-| [`docs/PRODUCT_VISION.md`](docs/PRODUCT_VISION.md) | para quem é, a experiência e as funcionalidades possíveis |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | fases, da pesquisa ao produto |
-| [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md) | decisões ainda não tomadas: nome, stack, fontes de dados, direitos autorais |
+| [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md) | música como matéria: suminagashi, o método som → líquido e a estética dos pôsteres; interface (cores observadas, grid, tipografia, controles) |
+| [`docs/GENERATION_SYSTEM.md`](docs/GENERATION_SYSTEM.md) | o motor: pipeline, mapeamento dado → forma, tempo, famílias, textura, determinismo, desempenho, exportação |
+| [`docs/CONCEPT.md`](docs/CONCEPT.md) | o conceito, as entradas e os princípios |
+| [`docs/REFERENCES.md`](docs/REFERENCES.md) | todas as referências estudadas e o que cada uma contribui |
+| [`docs/PRODUCT_VISION.md`](docs/PRODUCT_VISION.md) | para quem é, a experiência de criação, as funcionalidades |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | fases e o que já foi feito |
+| [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md) | decisões em aberto: nome, dados externos, direitos, impressão |
 
-## O que ainda não está definido
+## Código
 
-Nome, identidade visual, stack técnica e integrações com plataformas de música. Tudo isso será decidido depois da fase de pesquisa (ver [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md)).
+```
+app/
+  index.html, style.css, main.js   editor
+  demo-data.js                     três álbuns inventados (demonstração)
+  engine/
+    rng.js       fluxos pseudoaleatórios semeados
+    marble.js    superfície de marmorização: gota, pente, onda, sopro
+    compose.js   dados do mês → partitura de gestos
+    render.js    papel: camadas, sangramento, borda, grão, poros; PNG e SVG
+    palette.js   OKLab, extração de paleta
+  fonts/         Cormorant Garamond e Source Sans 3 (SIL OFL 1.1, licenças incluídas)
+test/            testes do motor (node --test)
+```
 
 ## Direitos
 
-- **Conteúdo de terceiros:** este repositório não contém capas de álbuns, músicas nem outro conteúdo protegido.
-- **Licença:** ainda não há licença definida.
+- **Conteúdo de terceiros:** o repositório não contém capas de álbuns, músicas nem imagens de referências. Os álbuns de demonstração são inventados.
+- **Marcas:** nenhum asset, logotipo ou fonte da Apple ou de outras plataformas. A referência ao Apple Music é conceitual (ver `docs/ART_DIRECTION.md`).
+- **Fontes:** Cormorant Garamond e Source Sans 3, sob a SIL Open Font License 1.1. As licenças estão em `app/fonts/`.
+- **Licença do código:** ainda não definida.

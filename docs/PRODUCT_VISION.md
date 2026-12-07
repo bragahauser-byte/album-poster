@@ -15,23 +15,33 @@
 5. Ver o pôster ser gerado. Ajustar alguns parâmetros, dentro do sistema e sem quebrá-lo.
 6. Exportar em alta resolução e guardar no arquivo pessoal de meses.
 
-## Funcionalidades possíveis
+## A experiência de criação (protótipo v0.1.0)
 
-Nenhuma está implementada. A ordem é só para referência.
+É uma ferramenta de design gráfico, não um formulário. A tela tem dois territórios:
+- **à esquerda, o painel de controle:** cartões escuros com controles grandes e táteis, em oito grupos. Os ajustes avançados ficam recolhidos;
+- **à direita, o pôster:** grande, centralizado e em proporção de impressão. É o único objeto claro e quente da tela, e a atmosfera em volta muda levemente com a paleta.
 
-| Funcionalidade | Observação |
-|---|---|
-| Inserção manual de álbuns | base da primeira versão |
-| Cadastro de faixas favoritas | por álbum |
-| Organização por mês e ano | cada pôster é uma edição datada |
-| Extração de cores das capas | a partir de imagens que a própria pessoa fornece |
-| Algoritmo generativo de composição | o núcleo do projeto |
-| Editor interativo do pôster | poucos controles, que respeitam o sistema (semente, ênfase, formato) |
-| Personalização de parâmetros visuais | limites definidos pela direção de arte |
-| Exportação PNG e SVG em alta resolução | pensada para impressão |
-| Arquivo histórico de pôsteres mensais | a coleção pessoal ao longo do tempo |
-| Visualização da relação entre dado e forma | um "blueprint" interativo: tocar num elemento mostra de onde ele vem |
-| Importação de plataformas de música | só depois de estudar APIs, termos e permissões |
+Cada mudança redesenha o pôster em menos de um segundo: primeiro uma prévia rápida, depois a resolução da tela, com transição suave entre as duas. No celular, o pôster ocupa a tela e os controles ficam numa folha inferior, com abas.
+
+## Funcionalidades
+
+Estado em 07/12/2026: **[x]** = no protótipo.
+
+| | Funcionalidade | Observação |
+|---|---|---|
+| [x] | Inserção manual de álbuns | adicionar, editar, remover, reordenar |
+| [x] | Cadastro de faixas favoritas | por álbum, com reproduções |
+| [x] | Organização por mês e ano | calendário de dias de escuta por álbum |
+| [x] | Extração de cores das capas | local, em OKLab; a capa não é guardada |
+| [x] | Algoritmo generativo de composição | marmorização simulada, três famílias |
+| [x] | Editor interativo do pôster | painel à esquerda, pôster à direita |
+| [x] | Personalização de parâmetros visuais | Flow, Vibration, Turbulence, Density, Chroma, Bleed, Grain, Porosity, papel, caminho, borda |
+| [x] | Semente e variações | histórico das últimas sementes |
+| [x] | Exportação PNG (300 DPI) e SVG | o SVG não leva a textura |
+| [x] | Receita reabrível (JSON) | dados, semente, versão, configurações e paleta |
+| [ ] | Arquivo histórico de pôsteres mensais | hoje só existe o mês atual, no `localStorage` |
+| [ ] | Blueprint interativo: de onde vem cada elemento | o log de gestos já existe em `compose().log` |
+| [ ] | Importação de plataformas de música | só depois de estudar APIs, termos e permissões |
 
 ## Como saber se deu certo
 
