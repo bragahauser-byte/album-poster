@@ -1,0 +1,64 @@
+# Referências
+
+Estudadas em 07/12/2026 a partir das páginas públicas. Nenhuma imagem das referências foi copiada para este repositório.
+
+## 1. GenCup — Zeh Fernandes
+
+- Site: https://www.gencup.art/
+- Instagram: https://www.instagram.com/gen.cup/
+- Edições: 2018, 2019, 2022, 2023 e 2026
+
+**O que é.** Um pôster generativo para cada partida da Copa do Mundo ("World cup posters using data of each game. Combining football, code and graphic design"). Cada jogo gera um pôster numerado, publicado no dia. A página de cada partida mostra o pôster, uma versão em vídeo e os dados usados: posse de bola, número de passes e finalizações de cada time.
+
+**Como funciona.** O site publica um "Blueprint" da edição 2026, um diagrama que explica a gramática do pôster:
+
+- **Cada célula do grid é uma fatia do tempo de jogo.** O grid é o relógio da partida.
+- **Linhas do time da casa e do visitante** atravessam a página como pinceladas tracejadas, cada time numa direção.
+- **Finalização no alvo** vira uma marca de mira na posição correspondente.
+- **Gol** vira um **campo de gravidade**, um círculo que puxa as linhas para si.
+- **Densidade do pincel é o drama do jogo**: momentos intensos ficam visualmente carregados.
+- **Rodapé:** placar, número da partida e data em tipografia pequena.
+
+**O que interessa aqui.**
+- Um **vocabulário pequeno e fixo** (grid, linha, marca, campo) que se combina de forma diferente para cada conjunto de dados.
+- O dado **vira força ou forma** (gravidade, densidade), em vez de ser escrito como número.
+- **Série numerada e datada**: cada peça é uma edição de uma coleção, o que conversa diretamente com "um pôster por mês".
+- **Documentar a gramática** (o blueprint) faz parte da obra e ensina a ler o pôster.
+
+**O que não copiar.** A estética específica (fundo preto, linhas tracejadas brancas, grid de campo), a metáfora do jogo e o vocabulário de formas. O que se aproveita é o método: gramática fixa com dados variáveis.
+
+## 2. Album Colors of the Year 2020
+
+- Site: https://albumcolors.com/
+- Awwwards: https://www.awwwards.com/sites/album-colors-of-the-year-2020 (Site of the Day, 31/12/2020)
+- Autores: José Gasparian, Marcos Rodrigues e Edgard Kozlowski
+
+**O que é.** Uma coleção de 150 capas de álbuns de 2020 organizada pela cor. A descrição diz "A collection of 150 album covers to celebrate the colors in music in 2020" e "Over 150 covers creating a beautiful color palette".
+
+**Como funciona.** No código público da página, cada álbum é um registro com artista, álbum, miniatura da capa, tamanho no grid (há destaques maiores), **uma cor dominante em hexadecimal** e link para o Spotify. A interface:
+- tem temas de cor;
+- destaca um "álbum do ano";
+- permite **esconder as capas**, deixando só o campo de cor de cada álbum;
+- carrega as capas sob demanda, quando entram na tela.
+
+**O que interessa aqui.**
+- **A cor como resumo de um álbum.** Uma única cor carrega a identidade da capa.
+- A opção de **esconder as capas** mostra que a coleção se sustenta só com cor. É exatamente o princípio "a capa é fonte de cor, não ilustração".
+- **Curadoria** como forma: a seleção e a ordem também são design.
+- **Hierarquia por tamanho** (`size`): alguns álbuns ganham mais área.
+
+**O que não copiar.** O layout em grade de capas e a ideia de uma retrospectiva anual coletiva. Aqui o recorte é pessoal e mensal.
+
+## Síntese: o que se combina
+
+| De GenCup | De Album Colors | Neste projeto |
+|---|---|---|
+| gramática generativa fixa, dados variáveis | cor dominante como resumo do álbum | o mês de uma pessoa gera a composição; as capas fornecem a paleta |
+| série numerada e datada | curadoria e hierarquia por tamanho | um pôster por mês, formando um arquivo pessoal |
+| blueprint que explica a leitura | modo "sem capas" | a chave de leitura fica no próprio pôster; capas não aparecem obrigatoriamente |
+
+## A estudar depois
+
+- Outros sistemas generativos de pôster e identidade com dados, a levantar na fase 1 do roadmap.
+- Técnicas de extração de paleta: k-means, median cut, espaço de cor perceptual (OKLab).
+- Os termos das APIs das plataformas de música (ver `OPEN_QUESTIONS.md`).
