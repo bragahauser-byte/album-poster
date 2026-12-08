@@ -1,41 +1,58 @@
 // From a month of listening to a sequence of gestures on water.
 //
-// The month is read in order, day by day, the way the ink would have been laid
-// down: each listening session drops ink (rings of the album's colours,
-// alternating with clear surfactant as in suminagashi), and at the end of each
-// week the music "vibrates" the surface: plane waves whose wavelength comes
-// from the albums heard that week interfere, comb strokes drag the water along
-// the month's path, breaths turn it. Later ink pushes earlier ink outward, so
-// the order of the month stays written in the rings.
+// The blueprint, after GenCup (Zeh Fernandes), with music in place of a match:
 //
-// Every number below comes from the data or from a stream seeded by
-// (seed, what it is about). See docs/GENERATION_SYSTEM.md for the mapping.
+//   EACH CELL IS A DAY          the sheet is the month's calendar; each
+//                               listening session drops ink in its day's cell
+//   ALBUM LINES                 each album drags the water from its own side
+//                               of the sheet (the first from the left, the
+//                               second from the right, then top, bottom…);
+//                               agitated albums comb hard and often, calm ones
+//                               barely; joyful lines rise, melancholic ones sink
+//   GOAL · GRAVITY FIELD        a favourite track is a goal: a saturated core
+//                               and a field that turns the water around it
+//   WAVES                       every week the music vibrates the surface;
+//                               long songs make long waves
+//   SEAM OR MERGE               two albums heard in the same week either cut
+//                               a seam between them (covers that contrast) or
+//                               melt into each other (covers that agree)
+//   BRUSH DENSITY = DRAMA       the more you listened that week, the stronger
+//                               every gesture of that week
+//
+// The colours come from the covers; the form comes from the music (its genre,
+// energy, mood and song length: see character.js) and from when and how much
+// it was heard. Every other number comes from a stream seeded by
+// (seed, what it is about). See docs/GENERATION_SYSTEM.md.
 import { Surface } from "./marble.js"
 import { hash, stream } from "./rng.js"
-import { describe, oklabToRgb, rgbToHex, saturate } from "./palette.js"
+import { describe, hexToRgb, oklabToRgb, rgbToHex, rgbToOklab, saturate } from "./palette.js"
 
-export const ALGORITHM = "0.1.0"
+export const ALGORITHM = "0.2.0"
 
 /** Sheet in millimetres. Geometry is always computed on A3; larger A-series
  *  sizes have the same proportion and are scaled at export. */
 export const SHEET = { w: 297, h: 420 }
 
-/** Three behaviours of one engine: how much of each gesture the water gets. */
+/** How much of each gesture the water gets. "auto" lets each album's music
+ *  choose (comb for agitated, rings for rhythmic, breath for calm music). */
 export const FAMILIES = {
+  auto: { label: "From the music" },
   flow: { label: "Flow / Ribbon", tine: 1, wave: 0.5, vortex: 0.15, rings: 1.2, clear: 0.35, bleed: 0.45, spread: 0.7 },
   rings: { label: "Interference / Rings", tine: 0.05, wave: 1, vortex: 0, rings: 1.8, clear: 0.9, bleed: 0.3, spread: 1 },
   cloud: { label: "Cloud / Diffusion", tine: 0.3, wave: 0.35, vortex: 1, rings: 0.9, clear: 0.15, bleed: 1, spread: 1.2 },
 }
+const GESTURE_FAMILY = { comb: "flow", rings: "rings", breath: "cloud" }
 
 export const PATHS = {
+  calendar: "Calendar",
   descend: "Descend",
   diagonal: "Diagonal",
   spiral: "Spiral",
 }
 
 export const DEFAULT_SETTINGS = {
-  family: "flow",
-  flow: 0.6, // comb strokes along the month
+  family: "auto",
+  flow: 0.6, // comb strokes (album lines)
   vibration: 0.5, // waves from the music
   turbulence: 0.35, // breaths
   density: 0.6, // how much of the sheet the ink covers
@@ -44,12 +61,25 @@ export const DEFAULT_SETTINGS = {
   grain: 0.55, // sprayed granulation
   porosity: 0.4, // pigment not taken by the paper fibres
   paper: "warm",
-  path: "descend",
+  path: "calendar",
   border: 0, // mm of bare paper around the ink
   text: true,
 }
 
+/** where each album's lines come from, in order of preference */
+export const SIDES = [
+  { name: "left", dir: [1, 0] },
+  { name: "right", dir: [-1, 0] },
+  { name: "top", dir: [0, 1] },
+  { name: "bottom", dir: [0, -1] },
+  { name: "top left", dir: [Math.SQRT1_2, Math.SQRT1_2] },
+  { name: "bottom right", dir: [-Math.SQRT1_2, -Math.SQRT1_2] },
+  { name: "top right", dir: [-Math.SQRT1_2, Math.SQRT1_2] },
+  { name: "bottom left", dir: [Math.SQRT1_2, -Math.SQRT1_2] },
+]
+
 const positive = (v) => (Number.isFinite(+v) && +v > 0 ? +v : null)
+const unit = (v) => (v == null || v === "" || !Number.isFinite(+v) ? null : Math.min(1, Math.max(0, +v)))
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
 /** A palette for an album without cover: hue from its name, moderate chroma.
@@ -67,22 +97,30 @@ function fallbackPalette(key) {
 export function normalize(recipe) {
   const { year, month } = recipe.data
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const firstWeekday = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7 // monday = 0
   const estimated = []
   const albums = recipe.data.albums
     .filter((a) => a.title?.trim() && a.artist?.trim())
     .map((a, rank) => {
       const key = a.id || `${a.title}␟${a.artist}`
       const tracks = positive(a.tracks) ?? (estimated.push(`${a.title}: faixas`), 10)
+      const ch = a.character ?? {}
+      const length = positive(a.length) ?? positive(ch.length) ?? (positive(a.albumMinutes) ? (a.albumMinutes * 60) / tracks : 240)
+      // heard once, start to end, unless the person says more
       const plays = positive(a.plays) ?? (estimated.push(`${a.title}: reproduções`), tracks)
-      const minutes = positive(a.minutes) ?? (estimated.push(`${a.title}: minutos`), Math.round(plays * 3.8))
+      const minutes = positive(a.minutes) ?? (estimated.push(`${a.title}: minutos`), Math.round((plays * length) / 60))
       const favorites = (a.favorites || [])
         .filter((f) => f.title?.trim())
         .map((f) => ({ title: f.title.trim(), plays: positive(f.plays) ?? 1 }))
       const days = [...new Set((a.days || []).map(Number).filter((d) => d >= 1 && d <= daysInMonth))].sort((x, y) => x - y)
       const palette = a.palette?.length ? a.palette : (estimated.push(`${a.title}: paleta`), fallbackPalette(key))
-      return { key, rank, title: a.title.trim(), artist: a.artist.trim(), tracks, plays, minutes, favorites, days, palette }
+      // the music: hand-set values win over the reading of the catalogue
+      const energy = unit(a.energy) ?? unit(ch.energy) ?? 0.5
+      const valence = unit(a.valence) ?? unit(ch.valence) ?? 0.5
+      const gesture = ch.gesture ?? (energy > 0.62 ? "comb" : energy < 0.38 ? "breath" : "rings")
+      return { key, rank, title: a.title.trim(), artist: a.artist.trim(), tracks, plays, minutes, favorites, days, palette, energy, valence, length, gesture, genre: ch.genre ?? null }
     })
-  return { year, month, daysInMonth, albums, estimated }
+  return { year, month, daysInMonth, firstWeekday, albums, estimated }
 }
 
 // lanes from the centre outward: the most loved album runs down the middle
@@ -114,18 +152,43 @@ function pathAt(kind, u, lane, { w, h }, meander, phase) {
   return [w * (0.5 + 0.23 * lane + 0.1 * Math.sin(u * Math.PI * meander + phase)), h * (0.07 + 0.86 * u)]
 }
 
+/** The calendar on the sheet: seven columns, one row per week. */
+export function calendarGrid(m, { w, h }) {
+  const rows = Math.ceil((m.firstWeekday + m.daysInMonth) / 7)
+  const x0 = w * 0.08, x1 = w * 0.92, y0 = h * 0.07, y1 = h * 0.84
+  const cw = (x1 - x0) / 7, ch = (y1 - y0) / rows
+  const cell = (day) => {
+    const i = m.firstWeekday + day - 1
+    return { col: i % 7, row: Math.floor(i / 7) }
+  }
+  const centre = (day) => {
+    const { col, row } = cell(day)
+    return [x0 + (col + 0.5) * cw, y0 + (row + 0.5) * ch]
+  }
+  return { x0, y0, x1, y1, cw, ch, cols: 7, rows, cell, centre }
+}
+
+const deltaE = (h1, h2) => {
+  const a = rgbToOklab(hexToRgb(h1)), b = rgbToOklab(hexToRgb(h2))
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+}
+
 /**
  * @param {{seed:number|string, data:{year:number, month:number, albums:object[]}, settings:object}} recipe
  */
 export function compose(recipe) {
   const settings = { ...DEFAULT_SETTINGS, ...recipe.settings }
-  const fam = FAMILIES[settings.family] ?? FAMILIES.flow
+  if (!FAMILIES[settings.family]) settings.family = "auto"
+  if (!PATHS[settings.path]) settings.path = "calendar"
+  const famOf = (a) => FAMILIES[settings.family === "auto" ? GESTURE_FAMILY[a.gesture] : settings.family]
   const seed = String(recipe.seed)
   const sheet = SHEET
   const W = sheet.w, H = sheet.h
   const m = normalize(recipe)
   const surface = new Surface(W, H, 1.6)
   const rng = stream(seed, "composition", ALGORITHM)
+  const grid = calendarGrid(m, sheet)
+  const n = m.albums.length
 
   // ── sessions: when each album was heard, and for how long ─────────────────
   const sessions = []
@@ -133,14 +196,18 @@ export function compose(recipe) {
     const r = stream(seed, "days", a.key)
     let days = a.days
     if (!days.length) {
-      const n = clamp(Math.round(1 + Math.sqrt(a.plays) * 1.1), 1, Math.min(m.daysInMonth, 16))
+      const k = clamp(Math.round(1 + Math.sqrt(a.plays) * 1.1), 1, Math.min(m.daysInMonth, 16))
       const pool = Array.from({ length: m.daysInMonth }, (_, i) => i + 1)
       days = []
-      while (days.length < n) days.push(pool.splice(Math.floor(r.next() * pool.length), 1)[0])
+      while (days.length < k) days.push(pool.splice(Math.floor(r.next() * pool.length), 1)[0])
       days.sort((x, y) => x - y)
     }
-    const own = days.map((day) => ({ album: a, day, minutes: a.minutes / days.length, fav: 0 }))
-    for (const f of a.favorites) own[Math.floor(r.next() * own.length)].fav += f.plays
+    const own = days.map((day, i) => ({ album: a, day, nth: i, minutes: a.minutes / days.length, fav: 0, favTitles: [] }))
+    for (const f of a.favorites) {
+      const s = own[Math.floor(r.next() * own.length)]
+      s.fav += f.plays
+      s.favTitles.push(f.title)
+    }
     sessions.push(...own)
   }
   sessions.sort((x, y) => x.day - y.day || x.album.rank - y.album.rank)
@@ -155,65 +222,123 @@ export function compose(recipe) {
   const activeWeeks = new Set(sessions.map((s) => Math.ceil(s.day / 7))).size
   const meander = 0.6 + activeWeeks * 0.35
   const phase = rng.next() * Math.PI * 2
-  const n = m.albums.length
-  const inks = (a) =>
-    a.palette
-      .slice(0, 4)
-      .map((c) => saturate(c.hex, settings.chroma))
+
+  // colours: from the cover; the mood only decides which of them lead
+  // (melancholic music leads with its darkest pigment, joyful music with its
+  // lightest and most vivid)
+  const inksCache = new Map()
+  const inks = (a) => {
+    if (inksCache.has(a)) return inksCache.get(a)
+    const cols = a.palette.slice(0, 4).map((c, i) => {
+      const hex = saturate(c.hex, settings.chroma)
+      const d = describe(hex)
+      const lead = (a.valence - 0.5) * 2 * (d.L - 0.6 + d.C) + (c.weight ?? 0.25) * 1.2 - i * 0.01
+      return { hex, lead }
+    })
+    const out = cols.sort((x, y) => y.lead - x.lead).map((c) => c.hex)
+    inksCache.set(a, out)
+    return out
+  }
   const mostChromatic = (a) => inks(a).slice().sort((x, y) => describe(y).C - describe(x).C)[0]
 
-  // ── week gestures: vibration, comb and breath ──────────────────────────────
+  const log = []
+  const blueprint = {
+    grid: settings.path === "calendar" ? { x0: grid.x0, y0: grid.y0, cw: grid.cw, ch: grid.ch, cols: 7, rows: grid.rows } : null,
+    albums: m.albums.map((a) => ({ rank: a.rank, title: a.title, side: SIDES[a.rank % SIDES.length].name, colour: null, lines: [] })),
+    drops: [],
+    goals: [],
+    seams: [],
+    waves: [],
+  }
+
+  // ── week gestures: waves, album lines, breaths, seams ──────────────────────
   const weeks = Math.ceil(m.daysInMonth / 7)
+  const weekOf = (day) => Math.ceil(day / 7)
   const weekMinutes = Array.from({ length: weeks }, (_, w) =>
-    sessions.filter((s) => Math.ceil(s.day / 7) === w + 1).reduce((t, s) => t + s.minutes, 0),
+    sessions.filter((s) => weekOf(s.day) === w + 1).reduce((t, s) => t + s.minutes, 0),
   )
   const maxWeek = Math.max(...weekMinutes, 1)
-  const log = []
 
   function weekGestures(w) {
-    const intensity = weekMinutes[w] / maxWeek
+    const intensity = weekMinutes[w] / maxWeek // brush density: the week's drama
     if (intensity === 0) return
-    const inWeek = sessions.filter((s) => Math.ceil(s.day / 7) === w + 1)
+    const inWeek = sessions.filter((s) => weekOf(s.day) === w + 1)
     const active = [...new Set(inWeek.map((s) => s.album))]
     const r = stream(seed, "week", w)
-    // vibration: one plane wave per album heard; more tracks, finer ripples
-    const amp = (settings.vibration * fam.wave * W * 0.028 * intensity) / Math.sqrt(active.length)
-    if (amp > 0.01) {
-      for (const a of active) {
-        const angle = ((hash(a.key) % 360) * Math.PI) / 180 + w * 0.35
-        const wavelength = W / (2.5 + a.tracks * 0.45)
-        surface.wave(Math.cos(angle), Math.sin(angle), wavelength, amp, r.next() * Math.PI * 2)
-        log.push({ op: "wave", week: w + 1, album: a.title, wavelength: +wavelength.toFixed(2), amplitude: +amp.toFixed(2) })
-      }
+    const mean = (a) => {
+      const own = inWeek.filter((s) => s.album === a)
+      return [own.reduce((t, s) => t + s.at[0], 0) / own.length, own.reduce((t, s) => t + s.at[1], 0) / own.length]
     }
-    // comb: strokes along the month's path at this week, across the sheet
-    const strokes = Math.round(fam.tine * settings.flow * (3 + 2 * active.length))
-    if (strokes > 0) {
-      const u = clamp((w + 0.5) / weeks, 0, 1)
-      const [x0, y0] = pathAt(settings.path, u - 0.02, 0, sheet, meander, phase)
-      const [x1, y1] = pathAt(settings.path, u + 0.02, 0, sheet, meander, phase)
-      const len = Math.hypot(x1 - x0, y1 - y0) || 1
-      // the stroke follows the month's path, leaning a little the other way
-      // every week, so ribbons from different weeks cross
-      const lean = (w % 2 === 0 ? 1 : -1) * 0.55 * (0.5 + 0.5 * intensity)
-      const tx = (x1 - x0) / len, ty = (y1 - y0) / len
-      const mx = tx * Math.cos(lean) - ty * Math.sin(lean), my = tx * Math.sin(lean) + ty * Math.cos(lean)
-      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
+
+    // waves: one plane wave per album; long songs make long waves
+    for (const a of active) {
+      const fam = famOf(a)
+      const amp = (settings.vibration * fam.wave * W * 0.028 * intensity * (0.5 + 0.8 * a.energy)) / Math.sqrt(active.length)
+      if (amp <= 0.01) continue
+      const angle = ((hash(a.key) % 360) * Math.PI) / 180 + w * 0.35
+      const wavelength = W * (0.05 + 0.2 * clamp((a.length - 120) / 420, 0, 1)) * (1.15 - 0.3 * a.energy)
+      surface.wave(Math.cos(angle), Math.sin(angle), wavelength, amp, r.next() * Math.PI * 2)
+      log.push({ op: "wave", week: w + 1, album: a.title, wavelength: +wavelength.toFixed(2), amplitude: +amp.toFixed(2) })
+      blueprint.waves.push({ week: w + 1, album: a.rank, wavelength })
+    }
+
+    // album lines: each album combs from its own side, where it was heard
+    for (const a of active) {
+      const fam = famOf(a)
+      const strokes = Math.round(fam.tine * settings.flow * (1.5 + 7 * a.energy) * (0.6 + 0.6 * intensity))
+      if (strokes <= 0) continue
+      const side = SIDES[a.rank % SIDES.length].dir
+      // joyful lines rise, melancholic ones sink (a turn of up to ±24°)
+      const tilt = (a.valence - 0.5) * 0.85 * (side[0] >= 0 ? -1 : 1)
+      const mx = side[0] * Math.cos(tilt) - side[1] * Math.sin(tilt), my = side[0] * Math.sin(tilt) + side[1] * Math.cos(tilt)
+      const [cx, cy] = mean(a)
+      // agitated music bundles its lines tight; calm music spreads them out
+      const band = W * (0.08 + 0.3 * (1 - a.energy))
+      const z = settings.flow * fam.tine * W * 0.22 * (0.35 + intensity) * (0.4 + 0.9 * a.energy)
+      const lambda = W * (0.025 + 0.05 * (1 - a.energy))
+      const lines = []
       for (let s = 0; s < strokes; s++) {
-        const off = ((s + 0.5) / strokes - 0.5) * W * 0.95 + r.gauss() * W * 0.02
-        const z = (s % 3 === 2 ? -0.35 : 1) * settings.flow * fam.tine * W * 0.24 * (0.45 + intensity)
-        surface.tine(cx - my * off, cy + mx * off, mx, my, z, W * 0.06)
-        log.push({ op: "comb", week: w + 1, shift: +z.toFixed(2) })
+        const off = ((s + 0.5) / strokes - 0.5) * band + r.gauss() * W * 0.012
+        const bx = cx - my * off, by = cy + mx * off
+        const shift = (s % 4 === 3 ? -0.3 : 1) * z
+        surface.tine(bx, by, mx, my, shift, lambda)
+        lines.push([bx, by])
+        log.push({ op: "comb", week: w + 1, album: a.title, shift: +shift.toFixed(2) })
+      }
+      blueprint.albums[a.rank].lines.push({ week: w + 1, dir: [mx, my], through: lines })
+    }
+
+    // breaths: calm music turns the water around its longest sessions
+    for (const a of active) {
+      const fam = famOf(a)
+      const breaths = settings.turbulence * fam.vortex * (0.4 + 1.2 * (1 - a.energy))
+      if (breaths <= 0.01) continue
+      for (const s of inWeek.filter((x) => x.album === a).sort((x, y) => y.minutes - x.minutes).slice(0, 2)) {
+        const angle = breaths * 1.7 * (0.4 + intensity) * (r.next() < 0.5 ? 1 : -1)
+        surface.vortex(s.at[0], s.at[1], angle, W * (0.08 + 0.12 * intensity))
+        log.push({ op: "breath", week: w + 1, album: a.title, angle: +angle.toFixed(2) })
       }
     }
-    // breath: around the week's longest sessions
-    const breaths = settings.turbulence * fam.vortex
-    if (breaths > 0.01) {
-      for (const s of inWeek.slice().sort((x, y) => y.minutes - x.minutes).slice(0, 2)) {
-        const [bx, by] = s.at
-        const angle = breaths * 1.7 * (0.4 + intensity) * (r.next() < 0.5 ? 1 : -1)
-        surface.vortex(bx, by, angle, W * (0.08 + 0.12 * intensity))
-        log.push({ op: "breath", week: w + 1, angle: +angle.toFixed(2) })
+
+    // two albums in the same week: covers that contrast cut a seam between
+    // them; covers that agree melt into each other
+    for (let i = 0; i + 1 < active.length; i++) {
+      const a = active[i], b = active[i + 1]
+      const dE = deltaE(inks(a)[0], inks(b)[0])
+      const [ax, ay] = mean(a), [bx, by] = mean(b)
+      const mx = (ax + bx) / 2, my = (ay + by) / 2
+      const d = Math.hypot(bx - ax, by - ay) || 1
+      if (dE > 0.22) {
+        // a seam: a stroke along the line between them, across their meeting
+        const z = settings.flow * W * 0.1 * clamp(dE, 0, 0.6) * (0.5 + intensity)
+        surface.tine(mx, my, -(by - ay) / d, (bx - ax) / d, z, W * 0.02)
+        log.push({ op: "seam", week: w + 1, between: [a.title, b.title], contrast: +dE.toFixed(3) })
+        blueprint.seams.push({ x: mx, y: my, kind: "seam", dir: [-(by - ay) / d, (bx - ax) / d] })
+      } else {
+        const angle = (0.6 + intensity) * (0.25 - dE) * 4 * (r.next() < 0.5 ? 1 : -1)
+        surface.vortex(mx, my, angle, Math.max(W * 0.05, d * 0.6))
+        log.push({ op: "merge", week: w + 1, between: [a.title, b.title], contrast: +dE.toFixed(3) })
+        blueprint.seams.push({ x: mx, y: my, kind: "merge", r: Math.max(W * 0.05, d * 0.6) })
       }
     }
   }
@@ -221,28 +346,58 @@ export function compose(recipe) {
   // ── the month, day by day ──────────────────────────────────────────────────
   let week = 0
   for (const s of sessions) {
-    while (Math.ceil(s.day / 7) - 1 > week) weekGestures(week++)
+    while (weekOf(s.day) - 1 > week) weekGestures(week++)
     const a = s.album
+    const fam = famOf(a)
     const r = stream(seed, "drop", a.key, s.day)
-    const u = (s.day - 0.5) / m.daysInMonth
-    let [x, y] = pathAt(settings.path, u, laneOf(a.rank, n), sheet, meander, phase)
-    x += r.gauss() * W * 0.045 * fam.spread
-    y += r.gauss() * W * 0.045 * fam.spread
+    let x, y
+    if (settings.path === "calendar") {
+      // in the day's cell; albums share it side by side
+      ;[x, y] = grid.centre(s.day)
+      const lane = laneOf(a.rank, n)
+      x += lane * grid.cw * 0.28 + r.gauss() * grid.cw * 0.16 * fam.spread
+      y += r.gauss() * grid.ch * 0.16 * fam.spread
+    } else {
+      const u = (s.day - 0.5) / m.daysInMonth
+      ;[x, y] = pathAt(settings.path, u, laneOf(a.rank, n), sheet, meander, phase)
+      x += r.gauss() * W * 0.045 * fam.spread
+      y += r.gauss() * W * 0.045 * fam.spread
+    }
     s.at = [x, y]
     const radius = k * r0(s)
     const repetition = a.plays / a.tracks
     const rings = clamp(1 + Math.round(fam.rings * (Math.log2(1 + repetition) + (s.fav > 0 ? 1 : 0))), 1, 7)
     const ri = radius / Math.sqrt(rings)
     const colours = inks(a)
+    // melancholic music leaves more bare water between its rings
+    const clearChance = clamp(fam.clear + (0.5 - a.valence) * 0.5, 0, 1)
     for (let j = 0; j < rings; j++) {
       const last = j === rings - 1
-      const clear = !last && j % 2 === 1 && r.next() < fam.clear
-      const colour = last && s.fav > 0 ? mostChromatic(a) : colours[Math.floor(j / 2) % colours.length]
+      const clear = !last && j % 2 === 1 && r.next() < clearChance
+      // the leading pigment opens each session; the others follow, one per
+      // ring, and later sessions start one further along the palette
+      const colour = last && s.fav > 0 ? mostChromatic(a) : colours[(j + (j === 0 ? 0 : s.nth)) % colours.length]
       surface.drop(x, y, ri, { color: colour, clear, album: a.rank, strong: last && s.fav > 0 })
     }
     log.push({ op: "drop", day: s.day, album: a.title, minutes: Math.round(s.minutes), rings, favourite: s.fav })
+    blueprint.drops.push({ x, y, r: radius, day: s.day, album: a.rank })
+    // a goal: a favourite track pulls the water around it into a field
+    if (s.fav > 0) {
+      const pull = clamp(0.5 + Math.log2(1 + s.fav) * 0.35, 0.5, 2.2) * (r.next() < 0.5 ? 1 : -1)
+      const field = Math.max(radius * 1.6, W * 0.05)
+      surface.vortex(x, y, pull, field)
+      log.push({ op: "gravity", day: s.day, album: a.title, tracks: s.favTitles, pull: +pull.toFixed(2) })
+      blueprint.goals.push({ x, y, r: field, album: a.rank, tracks: s.favTitles })
+    }
   }
   while (week < weeks) weekGestures(week++)
+  for (const b of blueprint.albums) b.colour = m.albums[b.rank] ? inks(m.albums[b.rank])[0] : null
+
+  // how softly the pigment bleeds: the families' bleed, weighted by listening
+  const bleedFam = { flow: 0.45, rings: 0.3, cloud: 1 }
+  const bleed = settings.family === "auto"
+    ? m.albums.reduce((t, a) => t + bleedFam[GESTURE_FAMILY[a.gesture]] * a.minutes, 0) / (totalMinutes || 1) || 0.45
+    : bleedFam[settings.family] ?? 0.45
 
   return {
     algorithm: ALGORITHM,
@@ -252,6 +407,8 @@ export function compose(recipe) {
     surface,
     log,
     month: m,
+    blueprint,
+    look: { bleed },
     stats: {
       albums: n,
       tracks: m.albums.reduce((t, a) => t + a.tracks, 0),

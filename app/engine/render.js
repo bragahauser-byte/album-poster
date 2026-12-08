@@ -134,7 +134,7 @@ export async function renderPoster(comp, canvas, opt) {
   // depth from time: ink laid early in the month sinks and spreads further;
   // the last days stay on the surface. Layers multiply, so colours mix where
   // their softened edges meet.
-  const fam = { flow: 0.45, rings: 0.3, cloud: 1 }[st.family] ?? 0.45
+  const fam = comp.look?.bleed ?? 0.45
   const inks = comp.surface.inks.length
   const LAYERS = 3
   const tmp = new Float32Array(ww * wh)
@@ -226,13 +226,14 @@ export async function renderPoster(comp, canvas, opt) {
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const FAMILY_WORD = { auto: "From the music", flow: "Flow", rings: "Interference", cloud: "Diffusion" }
 
 export function hoursAndMinutes(min) {
   const h = Math.floor(min / 60), m = Math.round(min % 60)
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`
 }
 
-/** The reading key: small, set apart, never an infographic. */
+/** The reading key: set apart, readable at arm's length, never an infographic. */
 export function posterText(comp) {
   const { month, stats, seed, algorithm, settings } = comp
   return {
@@ -240,35 +241,49 @@ export function posterText(comp) {
     year: String(month.year),
     edition: `${month.year}·${String(month.month).padStart(2, "0")}`,
     line1: `${stats.albums} ${stats.albums === 1 ? "album" : "albums"} · ${stats.tracks} tracks · ${hoursAndMinutes(stats.minutes)}`,
-    line2: `Seed ${seed} · ${{ flow: "Flow", rings: "Interference", cloud: "Diffusion" }[settings.family] ?? ""} · v${algorithm}`,
+    line2: `Seed ${seed} · ${FAMILY_WORD[settings.family] ?? ""} · v${algorithm}`,
     albums: month.albums.map((a, i) => `${String(i + 1).padStart(2, "0")}  ${a.title} — ${a.artist}`),
   }
 }
 
+/** The layout of the key, in millimetres: shared by the raster and the SVG. */
+export const TYPE = {
+  margin: 12,
+  small: 4.2, // key and album list: about 12 pt, legible on A3 at a step back
+  leading: 6,
+  month: 21,
+  year: 9,
+  monthToYear: 16, // month baseline above the year baseline: no collision, even with descenders
+}
+
 function drawText(ctx, comp, mm, meta) {
   const t = posterText(comp)
-  const m = 12 * mm // safe margin
+  const T = TYPE
+  const m = T.margin * mm
   const W = comp.sheet.w * mm, H = comp.sheet.h * mm
   ctx.save()
-  ctx.fillStyle = "rgba(24, 22, 20, 0.9)"
+  ctx.fillStyle = "rgba(24, 22, 20, 0.92)"
   ctx.textBaseline = "alphabetic"
-  // display: month and year, bottom left
-  ctx.font = `300 ${22 * mm}px ${meta.display}`
-  ctx.fillText(t.month, m - 1.2 * mm, H - m - 6 * mm)
-  ctx.font = `300 ${9 * mm}px ${meta.display}`
-  ctx.fillText(t.year, m, H - m + 1.2 * mm)
+  // display: month, and the year below it with air between, bottom left
+  ctx.font = `300 ${T.month * mm}px ${meta.display}`
+  ctx.fillText(t.month, m - 0.06 * T.month * mm, H - m - T.monthToYear * mm)
+  ctx.font = `300 ${T.year * mm}px ${meta.display}`
+  ctx.fillText(t.year, m - 0.04 * T.year * mm, H - m)
   // key, bottom right
-  ctx.font = `400 ${2.5 * mm}px ${meta.text}`
+  ctx.font = `500 ${T.small * mm}px ${meta.text}`
   ctx.textAlign = "right"
-  ctx.fillText(t.line1.toUpperCase(), W - m, H - m - 4 * mm)
-  ctx.fillStyle = "rgba(24, 22, 20, 0.55)"
+  ctx.fillText(t.line1.toUpperCase(), W - m, H - m - T.leading * mm)
+  ctx.font = `400 ${T.small * mm}px ${meta.text}`
+  ctx.fillStyle = "rgba(24, 22, 20, 0.6)"
   ctx.fillText(t.line2.toUpperCase(), W - m, H - m)
   // edition and albums, top
   ctx.textAlign = "left"
-  ctx.fillStyle = "rgba(24, 22, 20, 0.8)"
-  ctx.fillText(t.edition, m, m + 2.5 * mm)
+  ctx.font = `500 ${T.small * mm}px ${meta.text}`
+  ctx.fillStyle = "rgba(24, 22, 20, 0.85)"
+  ctx.fillText(t.edition, m, m + T.small * mm)
   ctx.textAlign = "right"
-  t.albums.slice(0, 8).forEach((line, i) => ctx.fillText(line, W - m, m + 2.5 * mm + i * 3.6 * mm))
+  ctx.font = `400 ${T.small * mm}px ${meta.text}`
+  t.albums.slice(0, 8).forEach((line, i) => ctx.fillText(line, W - m, m + T.small * mm + i * T.leading * mm))
   ctx.restore()
 }
 
@@ -288,14 +303,15 @@ export function posterSvg(comp, meta) {
     .join("\n")
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
   const b = +comp.settings.border || 0
+  const T = TYPE, M = T.margin
   const text = comp.settings.text
     ? `<g fill="#181614" font-family="${meta.textFamily}">
-<text x="10.8" y="${h - 18}" font-family="${meta.displayFamily}" font-weight="300" font-size="22">${t.month}</text>
-<text x="12" y="${h - 10.8}" font-family="${meta.displayFamily}" font-weight="300" font-size="9">${t.year}</text>
-<text x="${w - 12}" y="${h - 16}" font-size="2.5" text-anchor="end">${esc(t.line1.toUpperCase())}</text>
-<text x="${w - 12}" y="${h - 12}" font-size="2.5" text-anchor="end" fill-opacity="0.55">${esc(t.line2.toUpperCase())}</text>
-<text x="12" y="14.5" font-size="2.5">${t.edition}</text>
-${t.albums.slice(0, 8).map((l, i) => `<text x="${w - 12}" y="${f(14.5 + i * 3.6)}" font-size="2.5" text-anchor="end">${esc(l)}</text>`).join("\n")}
+<text x="${f(M - 0.06 * T.month)}" y="${h - M - T.monthToYear}" font-family="${meta.displayFamily}" font-weight="300" font-size="${T.month}">${t.month}</text>
+<text x="${f(M - 0.04 * T.year)}" y="${h - M}" font-family="${meta.displayFamily}" font-weight="300" font-size="${T.year}">${t.year}</text>
+<text x="${w - M}" y="${f(h - M - T.leading)}" font-size="${T.small}" font-weight="500" text-anchor="end">${esc(t.line1.toUpperCase())}</text>
+<text x="${w - M}" y="${h - M}" font-size="${T.small}" text-anchor="end" fill-opacity="0.6">${esc(t.line2.toUpperCase())}</text>
+<text x="${M}" y="${f(M + T.small)}" font-size="${T.small}" font-weight="500">${t.edition}</text>
+${t.albums.slice(0, 8).map((l, i) => `<text x="${w - M}" y="${f(M + T.small + i * T.leading)}" font-size="${T.small}" text-anchor="end">${esc(l)}</text>`).join("\n")}
 </g>`
     : ""
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -309,4 +325,98 @@ ${paths}
 ${text}
 </svg>
 `
+}
+
+/**
+ * The blueprint: how the data built this poster, drawn as thin white lines
+ * over it (after the GenCup diagram). SVG in poster millimetres.
+ */
+export function blueprintSvg(comp, { labels = false } = {}) {
+  const { w, h } = comp.sheet
+  const bp = comp.blueprint
+  const f = (v) => (+v).toFixed(1)
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+  const out = []
+  if (bp.grid) {
+    const g = bp.grid
+    for (let c = 0; c <= g.cols; c++) out.push(`<line x1="${f(g.x0 + c * g.cw)}" y1="${f(g.y0)}" x2="${f(g.x0 + c * g.cw)}" y2="${f(g.y0 + g.rows * g.ch)}" class="bp-grid"/>`)
+    for (let r = 0; r <= g.rows; r++) out.push(`<line x1="${f(g.x0)}" y1="${f(g.y0 + r * g.ch)}" x2="${f(g.x0 + g.cols * g.cw)}" y2="${f(g.y0 + r * g.ch)}" class="bp-grid"/>`)
+    const first = comp.month.firstWeekday
+    for (let d = 1; d <= comp.month.daysInMonth; d++) {
+      const i = first + d - 1
+      out.push(`<text x="${f(g.x0 + (i % 7) * g.cw + 1.6)}" y="${f(g.y0 + Math.floor(i / 7) * g.ch + 4.2)}" class="bp-day">${d}</text>`)
+    }
+  }
+  // album lines: dashed strokes in the direction each album combs
+  for (const a of bp.albums) {
+    for (const wk of a.lines) {
+      const [mx, my] = wk.dir
+      for (const [x, y] of wk.through) {
+        const L = 46
+        out.push(`<line x1="${f(x - mx * L)}" y1="${f(y - my * L)}" x2="${f(x + mx * L)}" y2="${f(y + my * L)}" class="bp-line"/>`)
+      }
+    }
+  }
+  for (const d of bp.drops) out.push(`<g class="bp-drop"><line x1="${f(d.x - 1.6)}" y1="${f(d.y)}" x2="${f(d.x + 1.6)}" y2="${f(d.y)}"/><line x1="${f(d.x)}" y1="${f(d.y - 1.6)}" x2="${f(d.x)}" y2="${f(d.y + 1.6)}"/><circle cx="${f(d.x)}" cy="${f(d.y)}" r="1"/></g>`)
+  for (const s of bp.seams) {
+    if (s.kind === "seam") out.push(`<line x1="${f(s.x - s.dir[0] * 14)}" y1="${f(s.y - s.dir[1] * 14)}" x2="${f(s.x + s.dir[0] * 14)}" y2="${f(s.y + s.dir[1] * 14)}" class="bp-seam"/>`)
+    else out.push(`<circle cx="${f(s.x)}" cy="${f(s.y)}" r="${f(Math.min(s.r, 30))}" class="bp-merge"/>`)
+  }
+  for (const g of bp.goals) {
+    out.push(`<circle cx="${f(g.x)}" cy="${f(g.y)}" r="${f(Math.min(g.r, 26))}" class="bp-field"/><circle cx="${f(g.x)}" cy="${f(g.y)}" r="1.1" class="bp-goal"/>`)
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2, R = Math.min(g.r, 26) + 5
+      const x = g.x + Math.cos(a) * R, y = g.y + Math.sin(a) * R
+      out.push(`<line x1="${f(x)}" y1="${f(y)}" x2="${f(x - Math.cos(a) * 3)}" y2="${f(y - Math.sin(a) * 3)}" class="bp-arrow"/>`)
+    }
+  }
+  // callouts outside the sheet, with leader lines, like the GenCup diagram
+  const PAD = 118
+  if (labels) {
+    const calls = []
+    bp.albums.slice(0, 4).forEach((a, i) => {
+      const first = a.lines[0]?.through[0]
+      if (!first) return
+      const side = a.side === "right" || a.side.includes("right") ? "right" : a.side === "left" || a.side.includes("left") ? "left" : i % 2 ? "right" : "left"
+      calls.push({ side, x: first[0], y: first[1], text: [`${a.title.toUpperCase()}`, "LINES"] })
+    })
+    const g0 = bp.goals[0]
+    if (g0) calls.push({ side: "right", x: g0.x, y: g0.y, text: ["GOAL", "GRAVITY FIELD"] })
+    const s0 = bp.seams[0]
+    if (s0) calls.push({ side: "left", x: s0.x, y: s0.y, text: s0.kind === "seam" ? ["SEAM", "COVERS THAT CONTRAST"] : ["MERGE", "COVERS THAT AGREE"] })
+    if (bp.grid) {
+      const g = bp.grid
+      calls.push({ side: "left", x: g.x0 + g.cw * 0.5, y: g.y0 + (g.rows - 0.5) * g.ch, text: ["EACH CELL", "IS A DAY"] })
+    }
+    for (const side of ["left", "right"]) {
+      const list = calls.filter((c) => c.side === side).sort((p, q) => p.y - q.y)
+      let last = -Infinity
+      for (const c of list) {
+        const ly = Math.max(c.y, last + 22)
+        last = ly
+        const ex = side === "left" ? -8 : w + 8
+        const tx = side === "left" ? -12 : w + 12
+        out.push(`<polyline points="${f(c.x)},${f(c.y)} ${f(side === "left" ? Math.min(c.x, 0) : Math.max(c.x, w))},${f(ly)} ${f(ex)},${f(ly)}" class="bp-leader"/>`)
+        c.text.forEach((t, k) => out.push(`<text x="${f(tx)}" y="${f(ly + 1.8 + k * 6.4)}" text-anchor="${side === "left" ? "end" : "start"}" class="bp-label">${esc(t)}</text>`))
+      }
+    }
+  }
+  const box = labels ? `${-PAD} 0 ${w + 2 * PAD} ${h}` : `0 0 ${w} ${h}`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="blueprint${labels ? " with-labels" : ""}" aria-hidden="true" overflow="visible">
+<style>
+.blueprint line, .blueprint circle, .blueprint polyline { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; }
+.bp-grid { stroke-opacity: .35; stroke-width: .8; }
+.bp-line { stroke-dasharray: 3 2; stroke-opacity: .7; stroke-width: .8; }
+.bp-drop line, .bp-drop circle { stroke-width: .9; }
+.bp-field { stroke-width: 1.2; }
+.bp-goal { fill: currentColor !important; stroke: none !important; }
+.bp-arrow { stroke-width: .9; }
+.bp-seam { stroke-width: 1.4; }
+.bp-merge { stroke-dasharray: 1 2; stroke-width: .9; }
+.bp-leader { stroke-width: .8; }
+.bp-day { font: 3px ui-monospace, monospace; fill: currentColor; fill-opacity: .6; }
+.bp-label { font: 400 5.4px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .2px; fill: currentColor; }
+</style>
+${out.join("\n")}
+</svg>`
 }

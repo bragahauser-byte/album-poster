@@ -1,7 +1,10 @@
-// Album Poster — editor. Everything runs in the browser: listening data,
-// covers and palettes stay on this device (localStorage), nothing is sent.
+// Album Poster — editor. Everything runs in the browser: listening data and
+// palettes stay on this device (localStorage). Only an album search leaves it,
+// to Deezer and MusicBrainz (see lookup.js).
 import { ALGORITHM, DEFAULT_SETTINGS, FAMILIES, PATHS, SHEET, compose } from "./engine/compose.js"
-import { PAPERS, hoursAndMinutes, posterSvg, posterText, renderPoster } from "./engine/render.js"
+import { PAPERS, blueprintSvg, hoursAndMinutes, posterSvg, posterText, renderPoster } from "./engine/render.js"
+import { describeCharacter } from "./engine/character.js"
+import { readAlbum, searchAlbums } from "./lookup.js"
 import { extractPalette } from "./engine/palette.js"
 import { DEMO_RECIPE } from "./demo-data.js"
 import { dots } from "./dots.js"
@@ -42,7 +45,7 @@ const state = {
   compare: null,
 }
 state.recipe.settings = { ...DEFAULT_SETTINGS, ...state.recipe.settings }
-state.selected = state.recipe.data.albums[0]?.id ?? null
+state.selected = null
 const S = () => state.recipe.settings
 const albums = () => state.recipe.data.albums
 const current = () => albums().find((a) => a.id === state.selected)
@@ -50,17 +53,19 @@ const uid = () => "a" + Math.random().toString(36).slice(2, 9)
 const save = () => localStorage.setItem(STORE, JSON.stringify(state.recipe))
 
 // ── groups ───────────────────────────────────────────────────────────────────
+// The first thing is always the music: find an album by its name. Everything
+// after that is optional and starts closed.
 const GROUPS = [
-  { id: "music", title: "Your Music", build: buildMusic },
-  { id: "period", title: "Period", build: buildPeriod, closed: true },
   { id: "albums", title: "Albums", build: buildAlbums },
-  { id: "listening", title: "Listening Data", build: buildListening },
-  { id: "color", title: "Color", build: buildColor },
-  { id: "flow", title: "Flow", build: buildFlow },
+  { id: "period", title: "Month", build: buildPeriod, closed: true },
+  { id: "flow", title: "Form", build: buildFlow, closed: true },
+  { id: "color", title: "Colour & Paper", build: buildColor, closed: true },
   { id: "texture", title: "Texture", build: buildTexture, closed: true },
   { id: "composition", title: "Composition", build: buildComposition, closed: true },
   { id: "export", title: "Export", build: buildExport, closed: true },
 ]
+// older names of parts that now live inside another group
+const ALIAS = { listening: "albums", music: null }
 const bodies = {}
 function mountGroups() {
   const wrap = $("#groups")
@@ -92,9 +97,15 @@ function openSheet(open) {
   setTimeout(() => { applyZoom(); schedule() }, 470)
 }
 function refresh(...ids) {
-  for (const id of ids) {
-    const g = GROUPS.find((x) => x.id === id)
-    bodies[id].replaceChildren(...[g.build()].flat().filter((k) => k != null && k !== false))
+  for (const raw of new Set(ids.map((id) => (id in ALIAS ? ALIAS[id] : id)))) {
+    const g = GROUPS.find((x) => x.id === raw)
+    if (!g) continue
+    // keep the search box (and what is typed in it) across refreshes
+    if (raw === "albums" && searchBox.isConnected) {
+      bodies.albums.replaceChildren(searchBox, ...[buildAlbumList()].flat(Infinity).filter(Boolean))
+      continue
+    }
+    bodies[raw].replaceChildren(...[g.build()].flat(Infinity).filter((k) => k != null && k !== false))
   }
 }
 const refreshAll = () => refresh(...GROUPS.map((g) => g.id))
@@ -121,6 +132,14 @@ function slider(label, key, { min = 0, max = 1, step = 0.01, fmt = (v) => Math.r
   })
   return h("label", { class: "field" }, h("span", { class: "label-row" }, label, out), input)
 }
+/** a slider between two words, for one album's reading */
+function bipolar(left, right, value, onSet) {
+  const input = h("input", { type: "range", min: 0, max: 1, step: 0.01, value, "aria-label": `${left} to ${right}` })
+  const paint = () => input.style.setProperty("--v", `${input.value * 100}%`)
+  paint()
+  input.addEventListener("input", () => { paint(); onSet(+input.value) })
+  return h("label", { class: "field bipolar" }, input, h("span", { class: "ends" }, h("span", {}, left), h("span", {}, right)))
+}
 function seg(options, value, onPick, n) {
   return h(
     "div",
@@ -142,44 +161,87 @@ function numberField(label, value, onSet, { placeholder = "auto" } = {}) {
   )
 }
 
-// 01 — your music: what the poster is made of, at a glance
-function buildMusic() {
-  const d = state.recipe.data
+// what the poster is made of, at a glance (in the column's head)
+function summary() {
   const st = state.comp?.stats
-  const fig = (n, label) => h("div", { class: "figure" }, h("b", {}, n), h("span", {}, label))
-  return [
-    h("div", { class: "figures" },
-      fig(albums().length, albums().length === 1 ? "album" : "albums"),
-      fig(st ? st.tracks : "—", "tracks"),
-      fig(st ? hoursAndMinutes(st.minutes) : "—", "listened"),
-      fig(st ? st.sessions : "—", "sessions")),
-    h("p", { class: "note" }, `${MONTHS[d.month - 1]} ${d.year}. Everything stays on this device: nothing you enter is sent anywhere.`),
-    h("div", { class: "row" },
-      h("button", { class: "btn small ghost", on: { click: () => { state.recipe = structuredClone(DEMO_RECIPE); state.recipe.settings = { ...DEFAULT_SETTINGS }; state.selected = albums()[0].id; changed(); refreshAll() } } }, "Load demo"),
-      h("button", { class: "btn small ghost", on: { click: () => { const id = uid(); d.albums = [{ id, title: "", artist: "", palette: [] }]; state.selected = id; changed(); refreshAll(); showTab("albums") } } }, "Start empty"),
-      h("label", { class: "btn small ghost file" }, "Open recipe",
-        h("input", { type: "file", accept: "application/json,.json", on: { change: (e) => e.target.files[0] && openRecipe(e.target.files[0]) } }))),
-  ]
+  const d = state.recipe.data
+  $("#summary").textContent = st
+    ? `${MONTHS[d.month - 1]} ${d.year} · ${st.albums} ${st.albums === 1 ? "album" : "albums"} · ${st.tracks} tracks · ${hoursAndMinutes(st.minutes)}`
+    : ""
 }
 
-// 02 — period
+// 02 — month
 function buildPeriod() {
   const d = state.recipe.data
   return [
     h("div", { class: "months" },
       MONTHS.map((m, i) =>
-        h("button", { class: "chip", "aria-pressed": String(d.month === i + 1), on: { click: () => { d.month = i + 1; changed("period", "listening") } } }, m))),
+        h("button", { class: "chip", "aria-pressed": String(d.month === i + 1), on: { click: () => { d.month = i + 1; changed("period", "albums") } } }, m))),
     h("div", { class: "stepper" },
       h("button", { class: "btn", "aria-label": "Previous year", on: { click: () => { d.year--; changed("period") } } }, "−"),
       h("div", { class: "value" }, d.year),
       h("button", { class: "btn", "aria-label": "Next year", on: { click: () => { d.year++; changed("period") } } }, "+")),
-    h("p", { class: "note" }, "The month is read day by day: what you heard first is laid down first, and later listening pushes it outward."),
+    h("p", { class: "note" }, "Each cell of the poster's grid is a day of this month. What you heard first is laid down first, and later listening pushes it outward."),
   ]
 }
 
-// 02 — albums
+// 01 — albums: find by name, then everything else is optional
+const searchInput = h("input", { type: "search", placeholder: "Album or artist", "aria-label": "Search an album or artist", autocomplete: "off", spellcheck: "false" })
+const searchResults = h("div", { class: "results", role: "listbox", "aria-label": "Albums found" })
+const searchStatus = h("p", { class: "note search-status", role: "status", "aria-live": "polite" })
+const searchBox = h("div", { class: "search" },
+  h("label", { class: "search-label", for: "albumSearch" }, "Add an album"),
+  h("div", { class: "search-field" }, searchInput),
+  searchStatus,
+  searchResults)
+searchInput.id = "albumSearch"
+let searchTimer = null, searchTicket = 0
+searchInput.addEventListener("input", () => {
+  clearTimeout(searchTimer)
+  const q = searchInput.value
+  if (!q.trim()) { searchResults.replaceChildren(); searchStatus.textContent = ""; return }
+  searchTimer = setTimeout(async () => {
+    const my = ++searchTicket
+    searchStatus.textContent = "Searching…"
+    try {
+      const found = await searchAlbums(q)
+      if (my !== searchTicket) return
+      searchStatus.textContent = found.length ? "" : "Nothing found. Try the artist's name, or add the album by hand below."
+      searchResults.replaceChildren(...found.map((r) =>
+        h("button", { class: "result", role: "option", type: "button", on: { click: () => addFound(r) } },
+          h("span", { class: "t" }, r.title), h("span", { class: "a" }, `${r.artist}${r.tracks ? ` · ${r.tracks} tracks` : ""}`))))
+    } catch {
+      if (my === searchTicket) searchStatus.textContent = "The search did not answer. Check the connection, or add the album by hand below."
+    }
+  }, 320)
+})
+searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchResults.querySelector(".result")?.click() })
+
+async function addFound(r) {
+  // the demonstration albums leave as soon as real music arrives
+  if (albums().every((a) => a.demo)) state.recipe.data.albums = []
+  const a = { id: uid(), title: r.title, artist: r.artist, tracks: r.tracks, palette: [], loading: "Reading the album" }
+  albums().push(a)
+  state.selected = a.id
+  searchInput.value = ""
+  searchResults.replaceChildren()
+  searchStatus.textContent = ""
+  changed("albums")
+  try {
+    const read = await readAlbum(r.id, (stage) => { a.loading = stage; refresh("albums") })
+    Object.assign(a, read)
+  } catch {
+    a.failed = true
+  }
+  delete a.loading
+  changed("albums", "color")
+}
+
 let dragId = null
 function buildAlbums() {
+  return [searchBox, buildAlbumList()]
+}
+function buildAlbumList() {
   const list = h("div", { class: "albums" })
   albums().forEach((a, i) => {
     const sel = a.id === state.selected
@@ -189,8 +251,13 @@ function buildAlbums() {
       ;[arr[i], arr[j]] = [arr[j], arr[i]]
       changed("albums")
     }
+    const ch = a.character
+    const reading = a.loading ? a.loading + "…"
+      : a.failed ? "Could not read it: the colours and the reading are estimated."
+      : ch ? [ch.genre, ...describeCharacter({ energy: a.energy ?? ch.energy, valence: a.valence ?? ch.valence, length: a.length ?? ch.length })].filter(Boolean).join(" · ")
+      : "Not read yet: add it by search, or set it by hand."
     const card = h("div", {
-      class: "album", "aria-current": String(sel), draggable: "true",
+      class: "album" + (a.loading ? " loading" : ""), "aria-current": String(sel), draggable: "true",
       on: {
         dragstart: (e) => { dragId = a.id; card.classList.add("dragging"); e.dataTransfer.effectAllowed = "move" },
         dragend: () => card.classList.remove("dragging"),
@@ -204,11 +271,12 @@ function buildAlbums() {
         },
       },
     },
-      h("div", { class: "album-row", on: { click: () => { state.selected = a.id; refresh("albums", "listening", "color") } } },
+      h("div", { class: "album-row", on: { click: () => { state.selected = sel ? null : a.id; refresh("albums", "color") } } },
         h("span", { class: "rank", title: "Drag to reorder: order is preference" }, String(i + 1).padStart(2, "0")),
         h("div", { style: { minWidth: 0 } },
           h("div", { class: "t" }, a.title || "Untitled album"),
           h("div", { class: "a" }, a.artist || "Artist"),
+          h("div", { class: "reading" }, reading),
           h("div", { class: "swatches" }, (a.palette || []).map((c) => h("i", { style: { background: c.hex, flex: c.weight || 1 } })))),
         h("div", { class: "album-tools" },
           h("button", { class: "btn icon", "aria-label": "Move up", on: { click: (e) => { e.stopPropagation(); move(-1) } } }, "↑"),
@@ -216,45 +284,69 @@ function buildAlbums() {
           h("button", { class: "btn icon", "aria-label": "Remove album", on: { click: (e) => {
             e.stopPropagation()
             albums().splice(i, 1)
-            if (sel) state.selected = albums()[0]?.id ?? null
-            changed("albums", "listening", "color")
+            if (sel) state.selected = null
+            changed("albums", "color")
           } } }, "×"))),
-      sel && h("div", { class: "album-edit" },
-        h("input", { type: "text", placeholder: "Album", value: a.title, "aria-label": "Album title", on: { input: (e) => { a.title = e.target.value; delete a.demo; $(".t", card).textContent = a.title || "Untitled album"; changed() } } }),
-        h("input", { type: "text", placeholder: "Artist", value: a.artist, "aria-label": "Artist", on: { input: (e) => { a.artist = e.target.value; delete a.demo; $(".a", card).textContent = a.artist || "Artist"; changed() } } })),
+      sel && !a.loading && albumDetail(a),
     )
     list.append(card)
   })
   return [
     list,
-    h("button", { class: "btn wide", on: { click: () => {
-      const id = uid()
-      albums().push({ id, title: "", artist: "", palette: [] })
-      state.selected = id
-      changed("albums", "listening", "color")
-      setTimeout(() => $('.album[aria-current="true"] input')?.focus(), 0)
-    } } }, "+ Add album"),
-    h("p", { class: "note" }, "Order is preference: the first album runs through the centre of the sheet. Albums need a title and an artist to enter the poster."),
+    h("div", { class: "row quiet" },
+      h("button", { class: "btn small ghost", on: { click: () => {
+        if (albums().every((x) => x.demo)) state.recipe.data.albums = []
+        const id = uid()
+        albums().push({ id, title: "", artist: "", palette: [] })
+        state.selected = id
+        changed("albums", "color")
+        setTimeout(() => $('.album[aria-current="true"] input[type="text"]')?.focus(), 0)
+      } } }, "+ Add by hand"),
+      h("button", { class: "btn small ghost", on: { click: () => { state.recipe = structuredClone(DEMO_RECIPE); state.recipe.settings = { ...DEFAULT_SETTINGS }; state.selected = null; changed(); refreshAll() } } }, "Demo"),
+      h("label", { class: "btn small ghost file" }, "Open recipe",
+        h("input", { type: "file", accept: "application/json,.json", on: { change: (e) => e.target.files[0] && openRecipe(e.target.files[0]) } }))),
+    h("p", { class: "note" }, "Searching sends only what you type to Deezer and MusicBrainz. The cover is read here for its colours: it is never drawn on the poster, and never kept. Order is preference: the first album leads."),
   ]
 }
 
-// 03 — listening data of the selected album
-function buildListening() {
-  const a = current()
-  if (!a) return h("p", { class: "note" }, "Add an album to enter its listening data.")
+// one album, opened: its reading (editable), then the optional listening data
+function albumDetail(a) {
+  const ch = a.character ?? {}
+  const facts = [
+    a.genres?.length ? a.genres.join(", ") : null,
+    a.tempo ? `${Math.round(a.tempo)} bpm` : null,
+    (a.length ?? ch.length) ? `${Math.floor((a.length ?? ch.length) / 60)}:${String(Math.round((a.length ?? ch.length) % 60)).padStart(2, "0")} per song` : null,
+  ].filter(Boolean).join(" · ")
+  const tags = (a.tags ?? []).slice(0, 6).map((t) => t.name)
+  return h("div", { class: "album-detail" },
+    h("div", { class: "field" },
+      h("span", {}, "What it is like"),
+      ch.sources?.length ? h("p", { class: "note" }, `Read from its ${ch.sources.filter((x) => x !== "demo").join(", ") || "demonstration values"}.`) : null,
+      facts && h("p", { class: "facts" }, facts),
+      tags.length ? h("div", { class: "tags" }, tags.map((t) => h("span", {}, t))) : null,
+      bipolar("Calm", "Agitated", a.energy ?? ch.energy ?? 0.5, (v) => { a.energy = v; changed() }),
+      bipolar("Melancholic", "Joyful", a.valence ?? ch.valence ?? 0.5, (v) => { a.valence = v; changed() }),
+      (a.energy != null || a.valence != null) && h("button", { class: "btn small ghost", on: { click: () => { delete a.energy; delete a.valence; changed("albums") } } }, "Back to the reading")),
+    h("details", { class: "advanced" }, h("summary", {}, "Listening (optional)"), h("div", {}, buildListening(a))),
+    h("details", { class: "advanced" }, h("summary", {}, "Title and artist"),
+      h("div", {},
+        h("input", { type: "text", placeholder: "Album", value: a.title, "aria-label": "Album title", on: { change: (e) => { a.title = e.target.value; delete a.demo; changed("albums") } } }),
+        h("input", { type: "text", placeholder: "Artist", value: a.artist, "aria-label": "Artist", on: { change: (e) => { a.artist = e.target.value; delete a.demo; changed("albums") } } }))),
+  )
+}
+
+// listening data of one album
+function buildListening(a) {
   const { year, month } = state.recipe.data
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate()
   const first = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7 // monday first
   const set = new Set(a.days || [])
-  const est = state.comp?.stats.estimated.filter((s) => s.startsWith(a.title + ":")).map((s) => s.split(": ")[1]) ?? []
   const favs = a.favorites || (a.favorites = [])
   return [
-    h("p", { class: "note" }, h("strong", {}, a.title || "Untitled album"), " — everything here is optional."),
     h("div", { class: "grid3" },
-      numberField("Plays", a.plays, (v) => { a.plays = v; changed() }),
+      numberField("Plays", a.plays, (v) => { a.plays = v; changed() }, { placeholder: "once" }),
       numberField("Minutes", a.minutes, (v) => { a.minutes = v; changed() }),
       numberField("Tracks", a.tracks, (v) => { a.tracks = v; changed() })),
-    est.length ? h("p", { class: "note" }, `Estimated for now: ${est.join(", ")}.`) : null,
     h("div", { class: "field" },
       h("span", { class: "label-row" }, "Days you listened", h("output", {}, set.size ? `${set.size} days` : "auto")),
       h("div", { class: "calendar" },
@@ -262,21 +354,22 @@ function buildListening() {
         Array.from({ length: first }, () => h("span")),
         Array.from({ length: days }, (_, i) => {
           const d = i + 1
-          return h("button", { class: "chip", "aria-pressed": String(set.has(d)), on: { click: () => {
+          return h("button", { class: "chip", "aria-pressed": String(set.has(d)), on: { click: (e) => {
             set.has(d) ? set.delete(d) : set.add(d)
             a.days = [...set].sort((x, y) => x - y)
-            changed("listening")
+            e.currentTarget.setAttribute("aria-pressed", String(set.has(d)))
+            changed()
           } } }, d)
         }))),
     h("div", { class: "field" },
-      h("span", {}, "Favourite tracks"),
+      h("span", {}, "Favourite tracks: the goals"),
       h("div", { class: "favs" },
         favs.map((f, i) => h("div", { class: "fav" },
           h("input", { type: "text", value: f.title, placeholder: "Track", "aria-label": "Track", on: { change: (e) => { f.title = e.target.value; changed() } } }),
           h("input", { type: "number", min: 1, value: f.plays ?? "", placeholder: "plays", "aria-label": "Plays", on: { change: (e) => { f.plays = +e.target.value || null; changed() } } }),
-          h("button", { class: "btn icon", "aria-label": "Remove track", on: { click: () => { favs.splice(i, 1); changed("listening") } } }, "×")))),
-      h("button", { class: "btn small", on: { click: () => { favs.push({ title: "", plays: null }); refresh("listening") } } }, "+ Favourite track")),
-    h("p", { class: "note" }, "Plays add rings (repetition), minutes set how far the ink spreads, the days set when it is dropped, favourites become the most saturated cores."),
+          h("button", { class: "btn icon", "aria-label": "Remove track", on: { click: () => { favs.splice(i, 1); changed("albums") } } }, "×")))),
+      h("button", { class: "btn small", on: { click: () => { favs.push({ title: "", plays: null }); refresh("albums") } } }, "+ Favourite track")),
+    h("p", { class: "note" }, "Without these, the album counts as heard once, start to end, on days the seed picks. Plays add rings, minutes spread the ink, days place it in the grid, favourites become goals with a gravity field."),
   ]
 }
 
@@ -292,7 +385,7 @@ async function paletteFromFile(file, a) {
   changed("albums", "color")
 }
 function buildColor() {
-  const a = current()
+  const a = current() ?? albums()[0]
   const st = S()
   return [
     a
@@ -307,7 +400,7 @@ function buildColor() {
               h("button", { class: "swatch add", "aria-label": "Add colour", on: { click: () => { (a.palette ||= []).push({ hex: "#888888", weight: 0.15 }); changed("albums", "color") } } }, "+")),
           h("label", { class: "btn file" }, "Extract from a cover image",
             h("input", { type: "file", accept: "image/*", on: { change: (e) => e.target.files[0] && paletteFromFile(e.target.files[0], a) } })),
-          h("p", { class: "note" }, "The cover only lends its colour: it is read on this device, reduced to five pigments in OKLab, and never drawn on the poster or stored."))
+          h("p", { class: "note" }, "Found albums bring their cover's colours. The cover only lends them: it is read on this device, reduced to five pigments in OKLab, and never drawn on the poster nor stored."))
       : null,
     slider("Chroma", "chroma", { min: 0.4, max: 1.4, fmt: (v) => `${Math.round(v * 100)}%` }),
     h("div", { class: "field" },
@@ -320,11 +413,13 @@ function buildColor() {
 
 // 05 — flow
 const GLYPH = {
-  flow: '<svg viewBox="0 0 30 30" fill="none" stroke="#c6c6c6" stroke-width="1.6"><path d="M3 22c6-10 10 2 16-8s8-6 8-6"/><path d="M3 15c6-9 10 3 16-6" opacity=".55"/></svg>',
-  rings: '<svg viewBox="0 0 30 30" fill="none" stroke="#c6c6c6" stroke-width="1.6"><circle cx="13" cy="15" r="3"/><circle cx="13" cy="15" r="7" opacity=".75"/><circle cx="17" cy="15" r="11" opacity=".45"/></svg>',
-  cloud: '<svg viewBox="0 0 30 30"><defs><radialGradient id="g"><stop offset="0" stop-color="#c6c6c6"/><stop offset="1" stop-color="#c6c6c6" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="16" r="10" fill="url(#g)"/><circle cx="19" cy="12" r="8" fill="url(#g)" opacity=".7"/></svg>',
+  auto: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 10c5-4 8 4 13 0" /><circle cx="22" cy="10" r="4" opacity=".75"/><path d="M5 22c3-3 6-3 9 0s6 3 9 0" opacity=".55"/></svg>',
+  flow: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 22c6-10 10 2 16-8s8-6 8-6"/><path d="M3 15c6-9 10 3 16-6" opacity=".55"/></svg>',
+  rings: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="13" cy="15" r="3"/><circle cx="13" cy="15" r="7" opacity=".75"/><circle cx="17" cy="15" r="11" opacity=".45"/></svg>',
+  cloud: '<svg viewBox="0 0 30 30"><defs><radialGradient id="g"><stop offset="0" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="16" r="10" fill="url(#g)"/><circle cx="19" cy="12" r="8" fill="url(#g)" opacity=".7"/></svg>',
 }
 const BLURB = {
+  auto: "Each album moves the water its own way: agitated music combs, rhythmic music vibrates, calm music breathes.",
   flow: "Combed along the month: long ribbons that cross.",
   rings: "Drops and vibration: rings that interfere.",
   cloud: "Breath and bleed: fields that open and merge.",
@@ -575,7 +670,8 @@ async function draw() {
   frame.classList.add("busy")
   const comp = compose(state.recipe)
   state.comp = comp
-  refresh("music")
+  summary()
+  blueprint(comp)
   ambient(comp)
   info(comp)
   const target = Math.min(2000, Math.max(600, Math.round(frame.clientWidth * Math.min(2, devicePixelRatio || 1))))
@@ -600,6 +696,12 @@ function swap() {
   ;[front, back] = [back, front]
   front.setAttribute("aria-label", "Generated poster")
   back.removeAttribute("aria-label")
+}
+function blueprint(comp) {
+  const on = $("#blueprintBtn").getAttribute("aria-pressed") === "true"
+  const layer = $("#blueprint")
+  layer.hidden = !on
+  if (on) layer.innerHTML = blueprintSvg(comp)
 }
 function ambient(comp) {
   const [a, b] = comp.palette
@@ -637,6 +739,11 @@ $("#zoomReal").onclick = () => { state.zoom = "real"; applyZoom(); schedule() }
 $("#zoomIn").onclick = () => { state.zoom = "scale"; state.scale = Math.min(4, (state.scale || 1) * 1.25); applyZoom(); schedule() }
 $("#zoomOut").onclick = () => { state.zoom = "scale"; state.scale = Math.max(0.5, (state.scale || 1) / 1.25); applyZoom(); schedule() }
 $("#variation").onclick = variation
+$("#blueprintBtn").onclick = () => {
+  const b = $("#blueprintBtn")
+  b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))
+  if (state.comp) blueprint(state.comp)
+}
 $("#compareBtn").onclick = () => setCompare(state.compare == null ? state.versions.length - 1 : null)
 $("#quickExport").onclick = () => exportPng(3508, "A3-300dpi")
 $("#sheetHandle").onclick = () => openSheet(!$("#panel").classList.contains("open"))
