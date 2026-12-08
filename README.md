@@ -72,7 +72,7 @@ app/
     compose.js   dados do mês → partitura de gestos
     render.js    papel: camadas, sangramento, borda, grão, poros; PNG e SVG
     palette.js   OKLab, extração de paleta
-  fonts/         Cormorant Garamond e Source Sans 3 (SIL OFL 1.1, licenças incluídas)
+  fonts/         PP Neue Montreal (Book e Medium)
 test/            testes do motor (node --test)
 ```
 
@@ -80,5 +80,5 @@ test/            testes do motor (node --test)
 
 - **Conteúdo de terceiros:** o repositório não contém capas de álbuns, músicas nem imagens de referências. Os álbuns de demonstração são inventados.
 - **Marcas:** nenhum asset, logotipo ou fonte da Apple ou de outras plataformas. A referência ao Apple Music é conceitual (ver `docs/ART_DIRECTION.md`).
-- **Fontes:** Cormorant Garamond e Source Sans 3, sob a SIL Open Font License 1.1. As licenças estão em `app/fonts/`.
+- **Fontes:** PP Neue Montreal (Pangram Pangram Foundry), em `app/fonts/`, usada num projeto pessoal sem fins lucrativos.
 - **Licença do código:** ainda não definida.

@@ -5,102 +5,78 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Album Poster — a month of listening, floated on water</title>
   <meta name="description" content="A generative graphic design tool: the albums of one month become a poster of floating ink. Runs in your browser; nothing is sent anywhere. Working title, prototype.">
-  <meta name="theme-color" content="#151718">
-  <link rel="preload" href="app/fonts/CormorantGaramond.ttf" as="font" type="font/ttf" crossorigin>
+  <meta name="theme-color" content="#0e0e0e">
+  <link rel="preload" href="app/fonts/PPNeueMontreal-Book.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="landing/landing.css">
 </head>
 <body>
-  <header class="nav">
-    <a class="mark" href="./">Album Poster<span class="meta">working title</span></a>
-    <nav aria-label="Sections">
-      <a href="#method">Method</a>
-      <a href="#families">Families</a>
-      <a href="#mapping">Data → form</a>
-      <a href="#principles">Principles</a>
-      <a href="https://github.com/bragahauser-byte/album-poster">GitHub</a>
-    </nav>
-    <a class="pill primary" href="app/">Open the editor</a>
-  </header>
-
-  <main>
-    <section class="hero grid">
-      <div class="hero-text">
-        <p class="meta kicker">Generative poster tool · prototype v<span data-algo>0.1.0</span></p>
-        <h1>A month of listening,<br><span class="grey">floated on water.</span></h1>
-        <p class="lede">Tell it which albums you lived with this month. Each listening session drops ink on a tray of water, each week of music makes the surface vibrate, and a sheet of paper takes what is left. The cover lends the colour; the music decides the form.</p>
-        <div class="actions">
-          <a class="pill primary big" href="app/">Make your poster</a>
-          <a class="pill" href="#method">How it works</a>
-        </div>
-        <p class="note">Runs entirely in your browser. Albums, numbers and covers stay on your device.</p>
-      </div>
-      <figure class="hero-poster poster" data-family="flow" data-seed="1107">
-        <canvas aria-label="Poster generated live from the three demonstration albums"></canvas>
-        <figcaption class="meta">Rendered now, in this page · demo data · seed 1107 · A3</figcaption>
-      </figure>
-    </section>
-
-    <section id="method" class="band grid">
-      <h2 class="span-4">Method</h2>
-      <ol class="steps span-8">
-        <li><span class="meta">01 · Drop</span><b>Every session is a drop of ink.</b> The days you listened set where on the month's path it falls and in what order. Later drops push earlier ink outward, so the start of the month sinks to the edges and the end stays bright in the middle.</li>
-        <li><span class="meta">02 · Vibrate</span><b>Every week, the water moves.</b> Each album heard that week sends a wave across the tray; albums with more tracks vibrate finer. Waves add up and interfere, and combing strokes pull the ink into ribbons.</li>
-        <li><span class="meta">03 · Print</span><b>The paper takes the ink.</b> Older ink bleeds more, edges gather pigment, fibres refuse it, grain breaks it up. What you export is the print, A3 at 300 dpi.</li>
-      </ol>
-    </section>
-
-    <section id="families" class="band">
-      <div class="grid">
-        <h2 class="span-4">Three families,<br><span class="grey">one engine</span></h2>
-        <p class="span-6 body">The same month, the same seed. The drops are identical in all three; only the way the water is worked changes.</p>
-      </div>
-      <div class="families grid">
-        <figure class="poster span-4" data-family="flow" data-seed="1107"><canvas aria-label="Flow / Ribbon"></canvas><figcaption><b>Flow / Ribbon</b><span>Combed along the month: long ribbons that cross.</span></figcaption></figure>
-        <figure class="poster span-4" data-family="rings" data-seed="1107"><canvas aria-label="Interference / Rings"></canvas><figcaption><b>Interference / Rings</b><span>Drops and vibration: rings that interfere.</span></figcaption></figure>
-        <figure class="poster span-4" data-family="cloud" data-seed="1107"><canvas aria-label="Cloud / Diffusion"></canvas><figcaption><b>Cloud / Diffusion</b><span>Breath and bleed: fields that open and merge.</span></figcaption></figure>
-      </div>
-    </section>
-
-    <section id="mapping" class="band grid">
-      <h2 class="span-4">Data → form</h2>
-      <div class="span-8">
-        <table class="mapping">
-          <tbody>
-            <tr><th>Days you listened</th><td>where the drop falls and when it enters</td></tr>
-            <tr><th>Minutes</th><td>the size of each drop; how much of the sheet the ink covers</td></tr>
-            <tr><th>Plays per track</th><td>how many rings a drop carries</td></tr>
-            <tr><th>Favourite tracks</th><td>the most saturated core</td></tr>
-            <tr><th>Minutes in a week</th><td>the strength of that week's waves and strokes</td></tr>
-            <tr><th>Number of tracks</th><td>the frequency of the album's wave</td></tr>
-            <tr><th>Order of preference</th><td>the first album runs through the centre</td></tr>
-            <tr><th>Cover</th><td>the palette, read on your device in OKLab; the cover itself never appears</td></tr>
-            <tr><th>Seed</th><td>a variation of the same month; same data, seed and version give the same poster</td></tr>
-          </tbody>
-        </table>
-        <p class="note">Full table and formulas: <a href="https://github.com/bragahauser-byte/album-poster/blob/main/docs/GENERATION_SYSTEM.md">GENERATION_SYSTEM.md</a>.</p>
-      </div>
-    </section>
-
-    <section id="principles" class="band grid">
-      <h2 class="span-4">Principles</h2>
-      <ul class="principles span-8">
-        <li><b>A system, not a template.</b> No two months share a layout; all of them share a grammar.</li>
-        <li><b>The cover is a source of colour,</b> not an illustration. No genre or mood is given a colour.</li>
-        <li><b>Reproducible.</b> A recipe file holds the data, seed and algorithm version to make the poster again.</li>
-        <li><b>Made for print.</b> A3 portrait, safe margins, 300 dpi export; the key on the poster is quiet.</li>
-        <li><b>Local first.</b> No accounts, no listening data on servers, no streaming tokens in the page.</li>
+  <section class="open">
+    <div class="open-text">
+      <p class="intro"><b>ALBUM POSTER.</b> A MONTH OF LISTENING BECOMES A POSTER OF FLOATING INK. COMBINING MUSIC, CODE AND GRAPHIC DESIGN.</p>
+      <p class="by">WORKING TITLE · PROTOTYPE V<span data-algo>0.1.0</span></p>
+      <ul class="links">
+        <li><a href="app/">→ OPEN THE EDITOR</a></li>
+        <li><a href="#posters">→ SEE THE POSTERS</a></li>
+        <li><a href="https://github.com/bragahauser-byte/album-poster">→ SOURCE</a></li>
       </ul>
-    </section>
+    </div>
+    <figure class="open-poster poster" data-family="flow" data-seed="1107">
+      <canvas aria-label="Poster generated live from the three demonstration albums"></canvas>
+    </figure>
+  </section>
 
-    <section class="cta grid">
-      <h2 class="span-8">Bring a month.<br><span class="grey">Leave with a print.</span></h2>
-      <div class="span-4 cta-actions"><a class="pill primary big" href="app/">Open the editor</a></div>
-    </section>
-  </main>
+  <section class="colors" id="colors">
+    <header class="colors-head">
+      <h1>ALBUM POSTER<br>OF THE MONTH</h1>
+      <p class="year" data-month>NOV<br>2026</p>
+    </header>
+    <div class="frame">
+      <p class="frame-lede">THE COVERS LEND THE COLOUR. THE MUSIC DECIDES THE FORM.</p>
+      <ol class="albums" id="albumList"></ol>
+      <ol class="method">
+        <li><span>01 DROP</span>EVERY LISTENING SESSION DROPS INK ON A TRAY OF WATER. THE DAYS YOU LISTENED SET WHERE AND WHEN.</li>
+        <li><span>02 VIBRATE</span>EVERY WEEK OF MUSIC MAKES THE SURFACE MOVE. ALBUMS WITH MORE TRACKS VIBRATE FINER.</li>
+        <li><span>03 PRINT</span>A SHEET OF PAPER TAKES WHAT IS LEFT. A3, 300 DPI, READY TO PRINT.</li>
+      </ol>
+      <button class="side-note" id="recolor" type="button">CLICK TO CHANGE COLOR</button>
+      <p class="side-note left">DEMO ALBUMS ARE INVENTED</p>
+    </div>
+  </section>
 
-  <footer class="grid">
-    <p class="span-6">References: suminagashi (The Met, JAANUS), Mathematical Marbling (Lu, Jaffer et al., 2012), GenCup, Album Colors. Interface atmosphere observed on belinatti.com; grid after Porto Rocha and Kunsthalle Basel. No third-party artwork, cover or brand asset is used. Demo albums are invented.</p>
-    <p class="span-6">Type: Cormorant Garamond and Source Sans 3, SIL Open Font License 1.1. <a href="https://github.com/bragahauser-byte/album-poster">Source on GitHub</a>.</p>
+  <section class="gallery" id="posters">
+    <p class="ticker" aria-hidden="true"><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span></p>
+    <div class="grid">
+      <figure class="poster" data-family="flow" data-seed="1107"><canvas aria-label="Flow / Ribbon, seed 1107"></canvas><figcaption><b>#01</b> FLOW / RIBBON · SEED 1107</figcaption></figure>
+      <figure class="poster" data-family="rings" data-seed="1107"><canvas aria-label="Interference / Rings, seed 1107"></canvas><figcaption><b>#02</b> INTERFERENCE / RINGS · SEED 1107</figcaption></figure>
+      <figure class="poster" data-family="cloud" data-seed="1107"><canvas aria-label="Cloud / Diffusion, seed 1107"></canvas><figcaption><b>#03</b> CLOUD / DIFFUSION · SEED 1107</figcaption></figure>
+      <figure class="poster" data-family="flow" data-seed="4411"><canvas aria-label="Flow / Ribbon, seed 4411"></canvas><figcaption><b>#04</b> FLOW / RIBBON · SEED 4411</figcaption></figure>
+      <figure class="poster" data-family="rings" data-seed="2906"><canvas aria-label="Interference / Rings, seed 2906"></canvas><figcaption><b>#05</b> INTERFERENCE / RINGS · SEED 2906</figcaption></figure>
+      <figure class="poster" data-family="cloud" data-seed="7350"><canvas aria-label="Cloud / Diffusion, seed 7350"></canvas><figcaption><b>#06</b> CLOUD / DIFFUSION · SEED 7350</figcaption></figure>
+    </div>
+    <p class="gallery-note">THE SAME MONTH AND THE SAME THREE ALBUMS. ONLY THE FAMILY AND THE SEED CHANGE. SAME DATA, SEED AND VERSION ALWAYS GIVE THE SAME POSTER.</p>
+  </section>
+
+  <section class="mapping">
+    <h2>DATA → FORM</h2>
+    <dl>
+      <dt>DAYS YOU LISTENED</dt><dd>Where each drop falls and when it enters</dd>
+      <dt>MINUTES</dt><dd>The size of each drop; how much of the sheet the ink covers</dd>
+      <dt>PLAYS PER TRACK</dt><dd>How many rings a drop carries</dd>
+      <dt>FAVOURITE TRACKS</dt><dd>The most saturated cores</dd>
+      <dt>MINUTES IN A WEEK</dt><dd>The strength of that week's waves and strokes</dd>
+      <dt>NUMBER OF TRACKS</dt><dd>The frequency of the album's wave</dd>
+      <dt>ORDER OF PREFERENCE</dt><dd>The first album runs through the centre</dd>
+      <dt>COVER</dt><dd>The palette, read on your device; the cover itself never appears</dd>
+      <dt>SEED</dt><dd>A variation of the same month</dd>
+    </dl>
+  </section>
+
+  <footer class="end">
+    <a class="end-cta" href="app/">→ MAKE YOUR POSTER</a>
+    <div class="end-notes">
+      <p>RUNS ENTIRELY IN YOUR BROWSER. ALBUMS, NUMBERS AND COVERS STAY ON YOUR DEVICE.</p>
+      <p>REFERENCES: GENCUP BY ZEH FERNANDES, ALBUM COLORS OF THE YEAR, SUMINAGASHI, MATHEMATICAL MARBLING (LU, JAFFER ET AL., 2012). NO THIRD-PARTY ARTWORK OR COVER IS USED. TYPE: PP NEUE MONTREAL. NON-COMMERCIAL PROJECT.</p>
+    </div>
   </footer>
 
   <script type="module" src="landing/landing.js"></script>

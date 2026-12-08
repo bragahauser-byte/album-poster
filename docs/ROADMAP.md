@@ -9,7 +9,7 @@ Cada fase termina com uma decisão registrada antes da seguinte começar.
 
 ## Fase 1: pesquisa visual (em grande parte feita em 07/12/2026)
 
-- [x] Referências: suminagashi, Apple Music "Made by Sound", GenCup, Album Colors, Belinatti, Porto Rocha, Kunsthalle Basel, UFF e Type of Feeling (`REFERENCES.md`)
+- [x] Referências: suminagashi, Apple Music "Made by Sound", GenCup e Album Colors (`REFERENCES.md`)
 - [ ] Coletar dados reais de três ou quatro meses próprios, à mão, como base de teste
 - [ ] Adicionar e analisar `references/04-desired-fluid-poster-color-language.webp` e as imagens do brief (ainda não estão no repositório)
 - [x] Vocabulário visual: tinta flutuante, anéis, fitas, nuvens, grão, papel (`ART_DIRECTION.md`)

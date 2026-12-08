@@ -1,13 +1,8 @@
-# Referências de design (web)
+# Referências de design
 
-Observadas em 07/12/2026. Não há capturas de tela destes sites no repositório: são obras de terceiros e o repositório é público. O que se tirou de cada uma está em [`docs/design/SHARED_ART_DIRECTION.md`](../../docs/design/SHARED_ART_DIRECTION.md).
+Observadas no navegador em 07/12/2026. Não há capturas dos sites neste repositório: são obras de terceiros e o repositório é público. O que se tirou de cada uma está em [`docs/ART_DIRECTION.md`](../../docs/ART_DIRECTION.md).
 
-| Referência | Endereço | Papel |
-|---|---|---|
-| Type of Feeling | https://typeoffeeling.com | tipografia: display serifado expressivo, texto calmo, metadados pequenos |
-| Belinatti | https://belinatti.com | atmosfera e superfícies: `#151718`, `#2c2e2f`, `rgba(34,37,37,.85)` |
-| Porto Rocha: Tom of Finland | https://portorocha.com | grid de 12 colunas, painel à esquerda e mídia grande |
-| Porto Rocha: United Flags of Fashion | https://uff.cfda.com | composição: imagem cheia, tipografia pequena |
-| Kunsthalle Basel | https://www.kunsthallebasel.ch/en/visit | experiência editorial: títulos em dois tons, faixas com linhas finas |
+- https://www.gencup.art/: GenCup 2026, de Zeh Fernandes.
+- https://albumcolors.com/: Album Colors of the Year.
 
-A linguagem do pôster (tinta flutuante, dados) está em [`../generative-art/`](../generative-art/) e em [`docs/REFERENCES.md`](../../docs/REFERENCES.md).
+A lista de imagens de referência que ainda faltam está em [`../generative-art/README.md`](../generative-art/README.md).

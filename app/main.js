@@ -4,6 +4,7 @@ import { ALGORITHM, DEFAULT_SETTINGS, FAMILIES, PATHS, SHEET, compose } from "./
 import { PAPERS, hoursAndMinutes, posterSvg, posterText, renderPoster } from "./engine/render.js"
 import { extractPalette } from "./engine/palette.js"
 import { DEMO_RECIPE } from "./demo-data.js"
+import { dots } from "./dots.js"
 
 const $ = (s, r = document) => r.querySelector(s)
 const h = (tag, attrs = {}, ...kids) => {
@@ -20,7 +21,7 @@ const h = (tag, attrs = {}, ...kids) => {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const STORE = "album-poster/recipe/v1"
 const VERSIONS = "album-poster/versions/v1"
-const FONT = { display: "Cormorant", text: '"Source Sans"', displayFamily: "Cormorant Garamond", textFamily: "Source Sans 3" }
+const FONT = { display: '"PP Neue Montreal"', text: '"PP Neue Montreal"', displayFamily: "PP Neue Montreal", textFamily: "PP Neue Montreal" }
 
 // ── state ────────────────────────────────────────────────────────────────────
 function load() {
@@ -93,7 +94,7 @@ function openSheet(open) {
 function refresh(...ids) {
   for (const id of ids) {
     const g = GROUPS.find((x) => x.id === id)
-    bodies[id].replaceChildren(...[g.build()].flat())
+    bodies[id].replaceChildren(...[g.build()].flat().filter((k) => k != null && k !== false))
   }
 }
 const refreshAll = () => refresh(...GROUPS.map((g) => g.id))
@@ -644,6 +645,7 @@ new ResizeObserver(() => { applyZoom(); schedule() }).observe(scroller)
 // ── start ────────────────────────────────────────────────────────────────────
 $("#algo").textContent = ALGORITHM
 $("#stageInfo").append(h("span"), h("span"))
+dots($("#stage"))
 mountGroups()
 refreshAll()
 if (matchMedia("(max-width: 760px)").matches) openSheet(false)

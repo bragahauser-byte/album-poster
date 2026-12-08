@@ -7,10 +7,10 @@
 import { compose } from "./engine/compose.js"
 import { renderPoster } from "./engine/render.js"
 
-const FONT = { display: "Cormorant", text: '"Source Sans"' }
+const FONT = { display: '"PP Neue Montreal"', text: '"PP Neue Montreal"' }
 const fontsReady = Promise.all([
-  new FontFace("Cormorant", "url(fonts/CormorantGaramond.ttf)", { weight: "300 700" }),
-  new FontFace("Source Sans", "url(fonts/SourceSans3.ttf)", { weight: "200 900" }),
+  new FontFace("PP Neue Montreal", "url(fonts/PPNeueMontreal-Book.otf)", { weight: "300 400" }),
+  new FontFace("PP Neue Montreal", "url(fonts/PPNeueMontreal-Medium.otf)", { weight: "500 700" }),
 ].map((f) => f.load().then((ff) => self.fonts.add(ff)))).catch(() => {})
 
 let latestPreview = 0
