@@ -68,10 +68,6 @@ Os detalhes de cada uma, e como entram no projeto, estão em [`ART_DIRECTION.md`
 | **`references/04-desired-fluid-poster-color-language.webp`** | estética dos pôsteres (a mais importante) | segue a descrição escrita no brief: campos fluidos, fitas, bordas porosas, grão, profundidade | **o arquivo não está no repositório**; falta conferir |
 | **GenCup** (seção 1) | lógica dado → linguagem visual | células de tempo, eventos em posições, densidade = intensidade, granulação de pigmento | o campo, o grid e os elementos |
 | **Album Colors** (seção 2) | capas como fonte cromática | cor dominante e secundárias, saturação, distribuição | as capas em si; nenhuma raspagem |
-| **Belinatti** (belinatti.com) | atmosfera da interface | os tokens observados (`#151718`, `#2c2e2f`, `rgba(34,37,37,.85)`…), os raios e o vidro escuro | as fontes e o layout |
-| **Type of Feeling** (typeoffeeling.com) | tipografia | o contraste entre a serifa de display e a grotesca discreta | as fontes comerciais da foundry (usamos Cormorant Garamond e Source Sans 3, OFL) |
-| **Porto Rocha**: Tom of Finland e United Flags of Fashion (uff.cfda.com) | grid e composição | painel de cartões à esquerda, objeto grande à direita, calhas de 8 px, tipografia pequena sobre a imagem | os layouts e os elementos de marca |
-| **Kunsthalle Basel** (kunsthallebasel.ch/en/visit) | hierarquia | o título serifado grande com uma segunda linha em cinza | a identidade da instituição |
 | **Mathematical Marbling** (Lu, Jaffer et al., IEEE CG&A, 2012) | técnica | os deslocamentos de gota, pente e onda | |
 
 ## A estudar depois

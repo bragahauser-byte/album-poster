@@ -4,7 +4,7 @@
 
 - **Nome do produto.** Em aberto de propósito. `album-poster` é só o nome técnico do repositório.
 - **Linguagem gráfica.** Primeira direção definida (`ART_DIRECTION.md`). Ainda falta conferir contra a imagem `references/04-desired-fluid-poster-color-language.webp`, que não está no repositório.
-- **Tipografia definitiva.** O protótipo usa Cormorant Garamond e Source Sans 3 (OFL). Candidatas a testar: Instrument Serif, Fraunces e Newsreader, ou uma fonte comercial licenciada.
+- **Tipografia.** Decidida em 07/12/2026: PP Neue Montreal (projeto pessoal, sem fins lucrativos). Falta testar a chave de leitura impressa em A3.
 
 ## Stack
 

@@ -92,63 +92,59 @@ Os mesmos dados geram as mesmas gotas nas três famílias. Muda só como a água
 
 ## Tipografia do pôster
 
-- **Mês e ano:** em Cormorant Garamond leve, grandes, no canto inferior esquerdo.
-- **Chave de leitura:** álbuns, faixas, tempo, semente, família e versão, em Source Sans 3 pequena.
+- **Mês e ano:** em PP Neue Montreal (Book), grandes, no canto inferior esquerdo.
+- **Chave de leitura:** álbuns, faixas, tempo, semente, família e versão, em PP Neue Montreal pequena.
 - **Discrição:** o pôster não é infográfico. A chave pode ser desligada em Composition.
 
-## Interface do editor
+## Interface
 
-### Atmosfera: Belinatti
+O Album Poster tem duas referências, e só elas: **GenCup** (Zeh Fernandes) e **Album Colors of the Year**. O Vintage Camera é outro projeto, com outras referências.
 
-Observado em https://belinatti.com/ em 07/12/2026, com o navegador headless. A página é um canvas/DOM sobre fundo escuro. Os valores foram lidos dos tokens `:root` da própria página e conferidos por amostragem de pixels da captura:
+### Página de entrada: GenCup e Album Colors
 
-| Token observado | Valor | Uso no editor |
-|---|---|---|
-| `--bg` | `#151718` | fundo da página |
-| `--grid-line` | `#2c2e2f` | linhas e contornos |
-| `--glass-fill` | `rgba(34, 37, 37, .85)` | painéis |
-| `--glass-border` | `rgba(255, 255, 255, .06)` | borda interna dos painéis |
-| `--media-bg` | `#222525` | fundo do palco do pôster |
-| `--tooltip-bg` | `#101111` | campos e trilhos |
-| `--text-muted` | `#777777` | metadados |
-| `--chip-text` | `#c6c6c6` | texto secundário |
-| `--shadow-strong` | `0 8px 40px rgba(0,0,0,.25)` | elevação |
-| raios | 16 / 20 / 40 px (card / compacto / pílula) | cartões, campos, botões |
+Observado em 07/12/2026.
 
-Amostras de pixel: fundo `#151718`, cartões `#202223`, pílula do topo `#222425`, linhas `#262728`.
+**gencup.art**
+- Abre com uma coluna preta (`#0e0e0e`, cerca de 35% da largura) com texto em caixa alta, 16 px: o nome do projeto em negrito, seguido da frase.
+- Os links ficam no pé da coluna, com uma seta (→).
+- À direita, o pôster aparece sozinho sobre um cinza claro (`#ececec`).
+- O arquivo é preto, em três colunas, com o número e a data de cada pôster em cinza logo abaixo.
+- Uma faixa de texto corre: "EVERY MATCH A NEW POSTER ↓".
 
-**O diálogo com o pôster.** Atrás do pôster, dois brilhos radiais muito fracos usam as duas primeiras cores da paleta atual. O ambiente muda com a música sem competir com o pôster, que é o único objeto claro e quente da tela.
+**albumcolors.com**
+- A página inteira toma a cor de uma capa, e recarregar troca a cor.
+- O título é enorme (cerca de 9,5vw), em caixa alta, com entrelinha de 0,79 e espaçamento de −5%.
+- O conteúdo fica numa moldura de 1 px.
+- A lista de álbuns aparece em caixa alta, com o código hexadecimal de cada cor.
+- Há textos verticais nas laterais ("REFRESH TO CHANGE COLOR").
 
-### Grid e organização: Porto Rocha, Kunsthalle Basel, UFF
+**Na página de entrada:**
+1. A abertura do GenCup, com o pôster renderizado ao vivo.
+2. A faixa do Album Colors: ela toma um pigmento das capas do mês, e um clique troca o pigmento.
+3. O arquivo preto do GenCup: seis pôsteres ao vivo do mesmo mês.
+4. A tabela "dados → forma" e o fim, com a chamada em tamanho de título.
 
-Observado em 07/12/2026:
-- **portorocha.com, página do projeto Tom of Finland:** painel fixo à esquerda (387 px), com margem e calha de 8 px, cartões arredondados (raio de 10 px) com título e descrição em dois tons, e mídia grande à direita (raio de 8 px). É a estrutura que o editor adota: painel de cartões e palco com o objeto.
-- **Tom of Finland Foundation:** a serifa pesada em grande escala é a voz da marca, e a interface ao redor é neutra.
-- **kunsthallebasel.ch/en/visit:** um título serifado enorme, com a segunda linha em cinza; a hierarquia é feita pelo tom, não pelo peso. O editor faz o mesmo nos títulos dos grupos (índice em mono cinza e título em serifa).
-- **uff.cfda.com:** uma imagem de tela cheia e tipografia pequena e espaçada sobre ela. Inspira a chave de leitura discreta no pôster.
+### Editor: a lógica do Figma Make
 
-### Tipografia: Type of Feeling
+- **Coluna de controles:** branca, à esquerda, separada do resto por uma linha de 1 px.
+  - Cada grupo é uma linha: um índice pequeno e cinza, o título em Medium de 14 px e a seta.
+  - Sem cartões e sem sombras.
+- **Hierarquia:** vem do peso (Book × Medium), do tamanho (30 px nos números de Your Music, contra 11 px em caixa alta nos rótulos) e do entrelinhamento.
+  - Títulos com entrelinha de 1,2; notas com 1,5.
+- **Controles:**
+  - planos, com fundo `#f3f3f3` e raio 8;
+  - um único preto para o que está ligado: mês, dias, família, interruptor, Export;
+  - sliders com trilho de 2 px e polegar preto de 14 px.
+- **Área do pôster:** cinza muito claro (`#f3f3f1`) com uma grade de pontos a cada 18 px.
+  - Onde o mouse passa, os pontos crescem e uma onda curta corre a partir do caminho do mouse.
+  - Ela só é desenhada enquanto algo se move, e desliga com movimento reduzido.
+  - Dois brilhos muito fracos com as cores da paleta lembram a faixa do Album Colors.
+- **Barra de ferramentas:** uma ilha branca flutuante no pé do palco.
+- **Celular:** o pôster fica no topo e os controles vão para uma folha inferior branca, com abas.
 
-Em typeoffeeling.com, a home abre com o nome da foundry em uma serifa de display de altíssimo contraste, com ligaduras e terminais expressivos, sobre preto, e texto corrido numa grotesca discreta. As fontes da foundry são comerciais e **não** são usadas.
+### Tipografia
 
-Alternativas licenciadas (SIL OFL 1.1, licença junto dos arquivos em `app/fonts/`):
-
-| Papel | Fonte | Por quê |
-|---|---|---|
-| display (títulos, mês no pôster) | **Cormorant Garamond** (Cormorant Project) | serifa de display com contraste alto em pesos leves; dá a voz editorial |
-| texto e controles | **Source Sans 3** (Adobe) | grotesca humanista muito legível em tamanhos pequenos |
-| metadados | monoespaçada do sistema | números alinhados e "etiquetas" técnicas |
-
-Candidatas para a fase de identidade (não baixadas nem testadas): Instrument Serif, que o próprio Belinatti usa e é OFL; Fraunces; e Newsreader.
-
-### Controles táteis
-
-- **Altura:** botões de 52 px, segmentos de 44 px e ícones de 40 px. Pílulas de raio 40.
-- **Superfície:** gradiente sutil de cima para baixo, com luz interna de 1 px no topo e sombra curta.
-- **Pressionado:** o botão desce 1 px, encolhe 1,5% e a sombra vira interna.
-- **Sliders:** trilho de 10 px e polegar de 30 px na cor do papel, que cresce ao arrastar.
-- **Ação principal:** a exportação usa a cor do papel, ligando o botão ao objeto.
-- **Avançados recolhidos:** cada grupo mostra no máximo dois ou três controles; o resto fica em "More".
+**PP Neue Montreal** (Pangram Pangram Foundry), nos pesos Book e Medium, em todo o produto: página, editor e pôster. É um projeto pessoal e sem fins lucrativos. Não há fonte de display separada: a escala é que faz a voz (um título gigante e apertado na entrada, e 13 a 14 px no editor).
 
 ## O que não fazer
 
