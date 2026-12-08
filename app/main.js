@@ -1,8 +1,11 @@
 // Album Poster — editor. Everything runs in the browser: listening data and
 // palettes stay on this device (localStorage). Only an album search leaves it,
-// to Deezer and MusicBrainz (see lookup.js).
+// to Deezer and MusicBrainz (see lookup.js), and, when the person chooses to
+// publish, the poster's image and the name they type (see gallery.js).
+// Every visible word comes from locales/<lang>.json through t().
 import { ALGORITHM, DEFAULT_SETTINGS, FAMILIES, PATHS, SHEET, compose } from "./engine/compose.js"
-import { PAPERS, blueprintSvg, hoursAndMinutes, posterSvg, posterText, renderPoster } from "./engine/render.js"
+import { PAPERS, blueprintSvg, posterSvg, posterText, renderPoster } from "./engine/render.js"
+import { fieldBlueprint } from "./engine/blueprint.js"
 import { describeCharacter } from "./engine/character.js"
 import { readAlbum, searchAlbums } from "./lookup.js"
 import { extractPalette } from "./engine/palette.js"
@@ -11,6 +14,8 @@ import { dots } from "./dots.js"
 import { monthFromHistory, monthsIn, readExport } from "./importers/spotify/extended-history.js"
 import { parsePieText } from "./importers/spotify-pie/screenshot.js"
 import { toRecipeAlbums } from "./importers/normalized.js"
+import { applyDom, dict, langSwitch, onLang, savedLang, setLang, t, tr } from "./i18n.js"
+import { GalleryError, NAME_MAX, cleanName, galleryReady, publishPoster } from "./gallery.js"
 
 const $ = (s, r = document) => r.querySelector(s)
 const h = (tag, attrs = {}, ...kids) => {
@@ -18,16 +23,19 @@ const h = (tag, attrs = {}, ...kids) => {
   for (const [k, v] of Object.entries(attrs)) {
     if (k === "on") for (const [ev, f] of Object.entries(v)) e.addEventListener(ev, f)
     else if (k === "style" && typeof v === "object") Object.assign(e.style, v)
+    else if (k === "html") e.innerHTML = v
     else if (v === true) e.setAttribute(k, "")
     else if (v !== false && v != null) e.setAttribute(k, v)
   }
   e.append(...kids.flat().filter((k) => k != null && k !== false))
   return e
 }
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const STORE = "album-poster/recipe/v1"
 const VERSIONS = "album-poster/versions/v1"
 const FONT = { display: '"Instrument Serif"', text: '"Instrument Sans"', displayFamily: "Instrument Serif", textFamily: "Instrument Sans" }
+const meta = () => ({ ...FONT, tr })
+const i18nJob = () => ({ lang: tr.lang, dict })
+const dur = (m) => tr.duration(m ?? 0)
 
 // ── state ────────────────────────────────────────────────────────────────────
 function load() {
@@ -48,28 +56,23 @@ const state = {
   compare: null,
 }
 state.recipe.settings = { ...DEFAULT_SETTINGS, ...state.recipe.settings }
-state.selected = null
 const S = () => state.recipe.settings
 const albums = () => state.recipe.data.albums
-const current = () => albums().find((a) => a.id === state.selected)
 const uid = () => "a" + Math.random().toString(36).slice(2, 9)
 const save = () => localStorage.setItem(STORE, JSON.stringify(state.recipe))
+const usesReading = () => S().family !== "field" // genre, mood and energy only shape Waves and Marbling
 
 // ── groups ───────────────────────────────────────────────────────────────────
-// The first thing is always the music: find an album by its name. Everything
-// after that is optional and starts closed.
 const GROUPS = [
-  { id: "albums", title: "Albums", build: buildAlbums },
-  { id: "import", title: "Import", build: buildImport, closed: true },
-  { id: "period", title: "Month", build: buildPeriod, closed: true },
-  { id: "flow", title: "Form", build: buildFlow, closed: true },
-  { id: "color", title: "Colour & Paper", build: buildColor, closed: true },
-  { id: "texture", title: "Texture", build: buildTexture, closed: true },
-  { id: "composition", title: "Composition", build: buildComposition, closed: true },
-  { id: "export", title: "Export", build: buildExport, closed: true },
+  { id: "albums", build: buildAlbums },
+  { id: "import", build: buildImport, closed: true },
+  { id: "period", build: buildPeriod, closed: true },
+  { id: "flow", build: buildFlow, closed: true },
+  { id: "color", build: buildColor, closed: true },
+  { id: "texture", build: buildTexture, closed: true },
+  { id: "composition", build: buildComposition, closed: true },
+  { id: "export", build: buildExport, closed: true },
 ]
-// older names of parts that now live inside another group
-const ALIAS = { listening: "albums", music: null }
 const bodies = {}
 function mountGroups() {
   const wrap = $("#groups")
@@ -78,22 +81,22 @@ function mountGroups() {
     const node = tpl.content.firstElementChild.cloneNode(true)
     node.dataset.group = g.id
     $(".idx", node).textContent = String(i + 1).padStart(2, "0")
-    $(".title", node).textContent = g.title
+    $(".title", node).dataset.i18n = `group.${g.id}`
     const head = $(".group-head", node)
     head.setAttribute("aria-expanded", String(!g.closed))
     head.addEventListener("click", () => head.setAttribute("aria-expanded", String(head.getAttribute("aria-expanded") !== "true")))
     bodies[g.id] = $(".group-body", node)
     wrap.append(node)
-    $("#tabs").append(
-      h("button", { class: "chip", "data-tab": g.id, on: { click: () => showTab(g.id) } }, g.title),
-    )
+    $("#tabs").append(h("button", { class: "chip", "data-tab": g.id, "data-i18n": `group.${g.id}`, on: { click: () => showTab(g.id) } }))
   }
-  showTab("albums")
+  showTab("albums", false)
 }
-function showTab(id) {
+function showTab(id, open = true) {
   for (const g of document.querySelectorAll(".group")) g.classList.toggle("active", g.dataset.group === id)
-  for (const t of document.querySelectorAll("[data-tab]")) t.setAttribute("aria-pressed", String(t.dataset.tab === id))
-  openSheet(true)
+  for (const x of document.querySelectorAll("[data-tab]")) x.setAttribute("aria-pressed", String(x.dataset.tab === id))
+  const head = $(`.group[data-group="${id}"] .group-head`)
+  head?.setAttribute("aria-expanded", "true")
+  if (open) openSheet(true)
 }
 function openSheet(open) {
   $("#panel").classList.toggle("open", open)
@@ -101,7 +104,7 @@ function openSheet(open) {
   setTimeout(() => { applyZoom(); schedule() }, 470)
 }
 function refresh(...ids) {
-  for (const raw of new Set(ids.map((id) => (id in ALIAS ? ALIAS[id] : id)))) {
+  for (const raw of new Set(ids)) {
     const g = GROUPS.find((x) => x.id === raw)
     if (!g) continue
     // keep the search box (and what is typed in it) across refreshes
@@ -138,179 +141,62 @@ function slider(label, key, { min = 0, max = 1, step = 0.01, fmt = (v) => Math.r
 }
 /** a slider between two words, for one album's reading */
 function bipolar(left, right, value, onSet) {
-  const input = h("input", { type: "range", min: 0, max: 1, step: 0.01, value, "aria-label": `${left} to ${right}` })
+  const input = h("input", { type: "range", min: 0, max: 1, step: 0.01, value, "aria-label": `${left} — ${right}` })
   const paint = () => input.style.setProperty("--v", `${input.value * 100}%`)
   paint()
   input.addEventListener("input", () => { paint(); onSet(+input.value) })
   return h("label", { class: "field bipolar" }, input, h("span", { class: "ends" }, h("span", {}, left), h("span", {}, right)))
 }
 function seg(options, value, onPick, n) {
-  return h(
-    "div",
-    { class: "seg", style: { "--n": n ?? options.length }, role: "group" },
-    options.map(([v, label]) =>
-      h("button", { type: "button", "aria-pressed": String(v === value), on: { click: () => onPick(v) } }, label),
-    ),
-  )
+  return h("div", { class: "seg", style: { "--n": n ?? options.length }, role: "group" },
+    options.map(([v, label]) => h("button", { type: "button", "aria-pressed": String(v === value), on: { click: () => onPick(v) } }, label)))
 }
-function numberField(label, value, onSet, { placeholder = "auto" } = {}) {
-  return h(
-    "label",
-    { class: "field" },
-    h("span", {}, label),
-    h("input", {
-      type: "number", min: 0, inputmode: "numeric", value: value ?? "", placeholder,
-      on: { change: (e) => onSet(e.target.value === "" ? null : +e.target.value) },
-    }),
-  )
+function numberField(label, value, onSet, { placeholder = "" } = {}) {
+  return h("label", { class: "field" }, h("span", {}, label),
+    h("input", { type: "number", min: 0, inputmode: "numeric", value: value ?? "", placeholder, on: { change: (e) => onSet(e.target.value === "" ? null : +e.target.value) } }))
 }
 
 // what the poster is made of, at a glance (in the column's head)
 function summary() {
   const st = state.comp?.stats
   const d = state.recipe.data
-  $("#summary").textContent = st
-    ? `${MONTHS[d.month - 1]} ${d.year} · ${st.albums} ${st.albums === 1 ? "album" : "albums"} · ${st.tracks} tracks · ${hoursAndMinutes(st.minutes)}`
-    : ""
+  if (!st) return ($("#summary").textContent = "")
+  const parts = [`${tr.month(d.month, "short")} ${d.year}`, t("poster.albums", { n: st.albums })]
+  if (st.minutes) parts.push(dur(st.minutes))
+  $("#summary").textContent = parts.join(" · ")
+}
+/** what the engine could not know, said plainly */
+function notices() {
+  const list = state.comp?.stats?.notices ?? []
+  if (!list.length) return null
+  return h("ul", { class: "notices", "aria-label": t("notice.title") },
+    list.map((n) => h("li", {}, t(`notice.${n.code}`, { albums: (n.albums ?? []).join(", ") }))))
 }
 
-// 02 — month
+// 03 — month
 function buildPeriod() {
   const d = state.recipe.data
   return [
     h("div", { class: "months" },
-      MONTHS.map((m, i) =>
-        h("button", { class: "chip", "aria-pressed": String(d.month === i + 1), on: { click: () => { d.month = i + 1; changed("period", "albums") } } }, m))),
+      Array.from({ length: 12 }, (_, i) =>
+        h("button", { class: "chip", "aria-pressed": String(d.month === i + 1), on: { click: () => { d.month = i + 1; changed("period", "albums") } } }, tr.month(i + 1, "short")))),
     h("div", { class: "stepper" },
-      h("button", { class: "btn", "aria-label": "Previous year", on: { click: () => { d.year--; changed("period") } } }, "−"),
+      h("button", { class: "btn", "aria-label": t("period.prevYear"), on: { click: () => { d.year--; changed("period") } } }, "−"),
       h("div", { class: "value" }, d.year),
-      h("button", { class: "btn", "aria-label": "Next year", on: { click: () => { d.year++; changed("period") } } }, "+")),
-    h("p", { class: "note" }, "Each cell of the poster's grid is a day of this month. What you heard first is laid down first, and later listening pushes it outward."),
+      h("button", { class: "btn", "aria-label": t("period.nextYear"), on: { click: () => { d.year++; changed("period") } } }, "+")),
+    h("p", { class: "note" }, t("period.note")),
   ]
-}
-
-// 02 — import: the person's own Spotify history (JSON), or a Spotify Pie
-// screenshot read with their help. Read on this device; nothing is uploaded.
-// See docs/IMPORTERS.md.
-const imp = { streams: null, files: [], skipped: 0, month: null, pick: new Set(), error: "", pie: null, pieImage: null }
-const keyOf = (a) => `${a.title}␟${a.artist}`.toLowerCase()
-function importedMonth() {
-  if (!imp.streams || !imp.month) return null
-  return monthFromHistory(imp.streams, { ...imp.month, files: imp.files })
-}
-async function readHistoryFiles(files) {
-  imp.error = ""
-  try {
-    const arrays = await Promise.all([...files].map(async (f) => JSON.parse(await f.text())))
-    const { streams, skipped } = readExport(arrays)
-    if (!streams.length) throw new Error("No music streams were found in these files.")
-    imp.streams = streams
-    imp.skipped = skipped
-    imp.files = [...files].map((f) => f.name)
-    const months = monthsIn(streams)
-    const d = state.recipe.data
-    imp.month = months.find((m) => m.year === d.year && m.month === d.month) ?? months[0]
-    imp.pick = new Set(importedMonth().albums.slice(0, 8).map(keyOf))
-  } catch (e) {
-    imp.streams = null
-    imp.error = e instanceof SyntaxError ? "This file is not JSON. Choose the Streaming_History_Audio_*.json files from your Spotify data." : String(e.message ?? e)
-  }
-  refresh("import")
-}
-function useImported(month) {
-  const chosen = { ...month, albums: month.albums.filter((a) => imp.pick.has(keyOf(a))) }
-  if (!chosen.albums.length) return
-  const d = state.recipe.data
-  if (albums().every((a) => a.demo) || d.year !== month.period.year || d.month !== month.period.month) d.albums = []
-  d.year = month.period.year
-  d.month = month.period.month
-  for (const a of toRecipeAlbums(chosen, { uid })) {
-    const same = albums().find((x) => keyOf(x) === keyOf(a))
-    if (same) Object.assign(same, { minutes: a.minutes, plays: a.plays, days: a.days, favorites: a.favorites, imported: a.imported })
-    else albums().push(a)
-  }
-  changed("albums", "period", "import", "color")
-  showTab("albums")
-}
-async function readCovers(btn) {
-  const todo = albums().filter((a) => a.imported && !a.palette?.length && !a.failed)
-  for (const [i, a] of todo.entries()) {
-    btn.textContent = `Reading ${i + 1} of ${todo.length}…`
-    try {
-      const found = await searchAlbums(`${a.artist} ${a.title}`)
-      const norm = (x) => x.toLowerCase().replace(/\s*[([].*?[)\]]\s*/g, "").trim()
-      const hit = found.find((r) => norm(r.title) === norm(a.title)) ?? found.find((r) => norm(r.title).startsWith(norm(a.title)))
-      if (!hit) { a.failed = true; continue }
-      const read = await readAlbum(hit.id)
-      // the listening stays the history's; the album lends colours and its reading
-      for (const k of ["year", "tracks", "albumMinutes", "genres", "tags", "tempo", "loudness", "length", "character", "palette", "source"]) if (read[k] != null) a[k] = read[k]
-    } catch { a.failed = true }
-    changed("albums", "color")
-  }
-  refresh("import")
-}
-function buildImport() {
-  const month = importedMonth()
-  const fileInput = h("input", { type: "file", accept: "application/json,.json", multiple: true, on: { change: (e) => e.target.files.length && readHistoryFiles(e.target.files) } })
-  const parts = [
-    h("div", { class: "field" },
-      h("span", { class: "label-row" }, "Spotify listening history"),
-      h("p", { class: "note" }, "On spotify.com: Account → Privacy → download your data → ", h("strong", {}, "Extended streaming history"), ". Choose the Streaming_History_Audio files here. They are read on this device and never uploaded."),
-      h("label", { class: "btn wide file" }, imp.streams ? `${imp.files.length} file${imp.files.length > 1 ? "s" : ""} read · choose others` : "Choose JSON files", fileInput),
-      imp.error && h("p", { class: "note warn", role: "alert" }, imp.error)),
-  ]
-  if (month) {
-    const months = monthsIn(imp.streams)
-    parts.push(
-      h("label", { class: "field" }, h("span", {}, "Month"),
-        h("select", { on: { change: (e) => { const [y, m] = e.target.value.split("-").map(Number); imp.month = { year: y, month: m }; imp.pick = new Set(importedMonth().albums.slice(0, 8).map(keyOf)); refresh("import") } } },
-          months.map((m) => h("option", { value: `${m.year}-${m.month}`, selected: m.year === imp.month.year && m.month === imp.month.month }, `${MONTHS[m.month - 1]} ${m.year} · ${hoursAndMinutes(m.minutes)}`)))),
-      h("p", { class: "note" }, `${month.albums.length} albums · ${month.playCounts.total} plays (30 s or more) · ${hoursAndMinutes(month.listeningDuration.minutes)} · the whole month, not "top tracks".`),
-      h("div", { class: "import-list", role: "group", "aria-label": "Albums of the month" },
-        month.albums.slice(0, 40).map((a) => {
-          const k = keyOf(a)
-          return h("label", { class: "import-row" },
-            h("input", { type: "checkbox", checked: imp.pick.has(k), on: { change: (e) => { e.target.checked ? imp.pick.add(k) : imp.pick.delete(k); refresh("import") } } }),
-            h("span", { class: "import-main" }, h("b", {}, a.title), h("small", {}, `${a.artist} · ${a.plays} plays · ${hoursAndMinutes(a.minutes)} · ${a.days.length} days${a.favorites.length ? ` · ♥ ${a.favorites.map((f) => f.title).join(", ")}` : ""}`)))
-        })),
-      ...month.notes.map((n) => h("p", { class: "note" }, n)),
-      h("button", { class: "btn primary wide", disabled: !imp.pick.size, on: { click: () => useImported(month) } }, `Use ${imp.pick.size} album${imp.pick.size === 1 ? "" : "s"} for ${MONTHS[month.period.month - 1]} ${month.period.year}`),
-    )
-  }
-  if (albums().some((a) => a.imported && !a.palette?.length && !a.failed)) {
-    const b = h("button", { class: "btn wide", on: { click: () => readCovers(b) } }, "Read covers and music")
-    parts.push(b, h("p", { class: "note" }, "Sends each imported album's title and artist to Deezer and MusicBrainz, to borrow the cover's colours and the music's reading. Your listening numbers stay here."))
-  }
-  // Spotify Pie: a screenshot, read with your help
-  const pieText = h("textarea", { rows: 6, placeholder: "Paste the text of the screenshot here, or type it:\nTop genres\nindie pop 32%\n…\nTop artists\n…", "aria-label": "Text of the Spotify Pie screenshot" })
-  if (imp.pie?.text) pieText.value = imp.pie.text
-  parts.push(
-    h("details", { class: "advanced", open: Boolean(imp.pieImage || imp.pie) }, h("summary", {}, "Spotify Pie screenshot"),
-      h("div", {},
-        h("p", { class: "note" }, "Spotify Pie has no export. Open the screenshot, copy its text with your system (Live Text on iPhone and Mac, Text Extractor on Windows, Google Lens on Android) and paste it below. Review every line: nothing is read without you."),
-        h("label", { class: "btn small ghost file" }, "Show a screenshot", h("input", { type: "file", accept: "image/*", on: { change: (e) => { const f = e.target.files[0]; if (!f) return; if (imp.pieImage) URL.revokeObjectURL(imp.pieImage); imp.pieImage = URL.createObjectURL(f); refresh("import") } } })),
-        imp.pieImage && h("img", { class: "pie-shot", src: imp.pieImage, alt: "Your Spotify Pie screenshot (shown only here)" }),
-        pieText,
-        h("button", { class: "btn small", on: { click: () => { imp.pie = { text: pieText.value, data: parsePieText(pieText.value, state.recipe.data) }; refresh("import") } } }, "Read the text"),
-        imp.pie?.data && h("div", { class: "pie-review" },
-          imp.pie.data.genres.length ? h("p", { class: "note" }, h("strong", {}, "Genres: "), imp.pie.data.genres.map((g) => g.name + (g.share != null ? ` ${Math.round(g.share * 100)}%` : "")).join(" · ")) : null,
-          imp.pie.data.artists.length ? h("div", { class: "field" }, h("span", {}, "Artists: search their albums"),
-            h("div", { class: "tags" }, imp.pie.data.artists.map((a) => h("button", { class: "chip", type: "button", on: { click: () => { showTab("albums"); searchInput.value = a.name; searchInput.dispatchEvent(new Event("input")); searchInput.focus() } } }, a.name)))) : null,
-          ...imp.pie.data.notes.map((n) => h("p", { class: "note" }, n)))))
-  )
-  return parts
 }
 
 // 01 — albums: find by name, then everything else is optional
-const searchInput = h("input", { type: "search", placeholder: "Album or artist", "aria-label": "Search an album or artist", autocomplete: "off", spellcheck: "false" })
-const searchResults = h("div", { class: "results", role: "listbox", "aria-label": "Albums found" })
+const searchInput = h("input", { type: "search", autocomplete: "off", spellcheck: "false", id: "albumSearch", "data-i18n-attr": "placeholder: search.placeholder; aria-label: search.aria" })
+const searchResults = h("div", { class: "results", role: "listbox", "data-i18n-attr": "aria-label: search.results" })
 const searchStatus = h("p", { class: "note search-status", role: "status", "aria-live": "polite" })
 const searchBox = h("div", { class: "search" },
-  h("label", { class: "search-label", for: "albumSearch" }, "Add an album"),
+  h("label", { class: "search-label", for: "albumSearch", "data-i18n": "search.label" }),
   h("div", { class: "search-field" }, searchInput),
   searchStatus,
   searchResults)
-searchInput.id = "albumSearch"
 let searchTimer = null, searchTicket = 0
 searchInput.addEventListener("input", () => {
   clearTimeout(searchTimer)
@@ -318,16 +204,16 @@ searchInput.addEventListener("input", () => {
   if (!q.trim()) { searchResults.replaceChildren(); searchStatus.textContent = ""; return }
   searchTimer = setTimeout(async () => {
     const my = ++searchTicket
-    searchStatus.textContent = "Searching…"
+    searchStatus.textContent = t("search.searching")
     try {
       const found = await searchAlbums(q)
       if (my !== searchTicket) return
-      searchStatus.textContent = found.length ? "" : "Nothing found. Try the artist's name, or add the album by hand below."
+      searchStatus.textContent = found.length ? "" : t("search.none")
       searchResults.replaceChildren(...found.map((r) =>
         h("button", { class: "result", role: "option", type: "button", on: { click: () => addFound(r) } },
-          h("span", { class: "t" }, r.title), h("span", { class: "a" }, `${r.artist}${r.tracks ? ` · ${r.tracks} tracks` : ""}`))))
+          h("span", { class: "t" }, r.title), h("span", { class: "a" }, r.tracks ? `${r.artist} · ${t("poster.tracks", { n: r.tracks })}` : r.artist))))
     } catch {
-      if (my === searchTicket) searchStatus.textContent = "The search did not answer. Check the connection, or add the album by hand below."
+      if (my === searchTicket) searchStatus.textContent = t("search.error")
     }
   }, 320)
 })
@@ -336,7 +222,7 @@ searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchRe
 async function addFound(r) {
   // the demonstration albums leave as soon as real music arrives
   if (albums().every((a) => a.demo)) state.recipe.data.albums = []
-  const a = { id: uid(), title: r.title, artist: r.artist, tracks: r.tracks, palette: [], loading: "Reading the album" }
+  const a = { id: uid(), title: r.title, artist: r.artist, tracks: r.tracks, palette: [], loading: "album" }
   albums().push(a)
   state.selected = a.id
   searchInput.value = ""
@@ -357,6 +243,21 @@ let dragId = null
 function buildAlbums() {
   return [searchBox, buildAlbumList()]
 }
+function readingOf(a) {
+  if (a.loading) return t(`reading.loading.${a.loading}`)
+  if (a.failed) return t("reading.failed")
+  const facts = []
+  if (a.minutes) facts.push(dur(a.minutes))
+  else if (a.plays) facts.push(t("unit.plays", { n: a.plays }))
+  if (a.days?.length) facts.push(t("unit.days", { n: a.days.length }))
+  if (a.imported) return t("reading.imported", { facts: facts.join(" · ") || "—" })
+  const ch = a.character
+  const music = ch && usesReading()
+    ? [ch.genre, ...describeCharacter({ energy: a.energy ?? ch.energy, valence: a.valence ?? ch.valence, length: a.length ?? ch.length }).map((w) => t(`char.${w.replace(" ", "_")}`))].filter(Boolean)
+    : ch?.genre ? [ch.genre] : []
+  const all = [...music, ...facts]
+  return all.length ? all.join(" · ") : t("reading.none")
+}
 function buildAlbumList() {
   const list = h("div", { class: "albums" })
   albums().forEach((a, i) => {
@@ -367,12 +268,6 @@ function buildAlbumList() {
       ;[arr[i], arr[j]] = [arr[j], arr[i]]
       changed("albums")
     }
-    const ch = a.character
-    const reading = a.loading ? a.loading + "…"
-      : a.failed ? "Could not read it: the colours and the reading are estimated."
-      : ch ? [ch.genre, ...describeCharacter({ energy: a.energy ?? ch.energy, valence: a.valence ?? ch.valence, length: a.length ?? ch.length })].filter(Boolean).join(" · ")
-      : a.imported ? `From your Spotify history: ${a.plays ?? "?"} plays · ${hoursAndMinutes(a.minutes ?? 0)} · ${a.days?.length ?? 0} days. Colours not read yet (Import → Read covers).`
-      : "Not read yet: add it by search, or set it by hand."
     const card = h("div", {
       class: "album" + (a.loading ? " loading" : ""), "aria-current": String(sel), draggable: "true",
       on: {
@@ -389,16 +284,16 @@ function buildAlbumList() {
       },
     },
       h("div", { class: "album-row", on: { click: () => { state.selected = sel ? null : a.id; refresh("albums", "color") } } },
-        h("span", { class: "rank", title: "Drag to reorder: order is preference" }, String(i + 1).padStart(2, "0")),
+        h("span", { class: "rank", title: t("album.dragHint") }, String(i + 1).padStart(2, "0")),
         h("div", { style: { minWidth: 0 } },
-          h("div", { class: "t" }, a.title || "Untitled album"),
-          h("div", { class: "a" }, a.artist || "Artist"),
-          h("div", { class: "reading" }, reading),
+          h("div", { class: "t" }, a.title || t("album.untitled")),
+          h("div", { class: "a" }, a.artist || t("album.artist")),
+          h("div", { class: "reading" }, readingOf(a)),
           h("div", { class: "swatches" }, (a.palette || []).map((c) => h("i", { style: { background: c.hex, flex: c.weight || 1 } })))),
         h("div", { class: "album-tools" },
-          h("button", { class: "btn icon", "aria-label": "Move up", on: { click: (e) => { e.stopPropagation(); move(-1) } } }, "↑"),
-          h("button", { class: "btn icon", "aria-label": "Move down", on: { click: (e) => { e.stopPropagation(); move(1) } } }, "↓"),
-          h("button", { class: "btn icon", "aria-label": "Remove album", on: { click: (e) => {
+          h("button", { class: "btn icon", "aria-label": t("album.up"), on: { click: (e) => { e.stopPropagation(); move(-1) } } }, "↑"),
+          h("button", { class: "btn icon", "aria-label": t("album.down"), on: { click: (e) => { e.stopPropagation(); move(1) } } }, "↓"),
+          h("button", { class: "btn icon", "aria-label": t("album.remove"), on: { click: (e) => {
             e.stopPropagation()
             albums().splice(i, 1)
             if (sel) state.selected = null
@@ -418,79 +313,205 @@ function buildAlbumList() {
         state.selected = id
         changed("albums", "color")
         setTimeout(() => $('.album[aria-current="true"] input[type="text"]')?.focus(), 0)
-      } } }, "+ Add by hand"),
-      h("button", { class: "btn small ghost", on: { click: () => { state.recipe = structuredClone(DEMO_RECIPE); state.recipe.settings = { ...DEFAULT_SETTINGS }; state.selected = null; changed(); refreshAll() } } }, "Demo"),
-      h("label", { class: "btn small ghost file" }, "Open recipe",
+      } } }, t("albums.addByHand")),
+      h("button", { class: "btn small ghost", on: { click: () => { state.recipe = structuredClone(DEMO_RECIPE); state.recipe.settings = { ...DEFAULT_SETTINGS }; state.selected = null; changed(); refreshAll() } } }, t("albums.demo")),
+      h("label", { class: "btn small ghost file" }, t("export.openRecipe"),
         h("input", { type: "file", accept: "application/json,.json", on: { change: (e) => e.target.files[0] && openRecipe(e.target.files[0]) } }))),
-    h("p", { class: "note" }, "Searching sends only what you type to Deezer and MusicBrainz. The cover is read here for its colours: it is never drawn on the poster, and never kept. Order is preference: the first album leads."),
+    notices(),
+    h("p", { class: "note" }, t("albums.note")),
   ]
 }
 
-// one album, opened: its reading (editable), then the optional listening data
+// one album, opened: title and artist, the listening data (optional), and,
+// for the forms that use it, the music's reading
 function albumDetail(a) {
   const ch = a.character ?? {}
-  const facts = [
-    a.genres?.length ? a.genres.join(", ") : null,
-    a.tempo ? `${Math.round(a.tempo)} bpm` : null,
-    (a.length ?? ch.length) ? `${Math.floor((a.length ?? ch.length) / 60)}:${String(Math.round((a.length ?? ch.length) % 60)).padStart(2, "0")} per song` : null,
-  ].filter(Boolean).join(" · ")
-  const tags = (a.tags ?? []).slice(0, 6).map((t) => t.name)
+  const tags = (a.tags ?? []).slice(0, 6).map((x) => x.name)
   return h("div", { class: "album-detail" },
     h("div", { class: "field" },
-      h("span", {}, "What it is like"),
-      ch.sources?.length ? h("p", { class: "note" }, `Read from its ${ch.sources.filter((x) => x !== "demo").join(", ") || "demonstration values"}.`) : null,
-      facts && h("p", { class: "facts" }, facts),
-      tags.length ? h("div", { class: "tags" }, tags.map((t) => h("span", {}, t))) : null,
-      bipolar("Calm", "Agitated", a.energy ?? ch.energy ?? 0.5, (v) => { a.energy = v; changed() }),
-      bipolar("Melancholic", "Joyful", a.valence ?? ch.valence ?? 0.5, (v) => { a.valence = v; changed() }),
-      (a.energy != null || a.valence != null) && h("button", { class: "btn small ghost", on: { click: () => { delete a.energy; delete a.valence; changed("albums") } } }, "Back to the reading")),
-    h("details", { class: "advanced" }, h("summary", {}, "Listening (optional)"), h("div", {}, buildListening(a))),
-    h("details", { class: "advanced" }, h("summary", {}, "Title and artist"),
+      h("span", {}, t("album.titleArtist")),
+      h("input", { type: "text", placeholder: t("album.titlePh"), value: a.title, "aria-label": t("album.titlePh"), on: { change: (e) => { a.title = e.target.value; delete a.demo; changed("albums") } } }),
+      h("input", { type: "text", placeholder: t("album.artist"), value: a.artist, "aria-label": t("album.artist"), on: { change: (e) => { a.artist = e.target.value; delete a.demo; changed("albums") } } })),
+    h("details", { class: "advanced", open: Boolean(a.minutes || a.plays || a.days?.length || a.favorites?.length) },
+      h("summary", {}, t("listen.summary")), h("div", {}, buildListening(a))),
+    h("details", { class: "advanced" }, h("summary", {}, t("music.summary")),
       h("div", {},
-        h("input", { type: "text", placeholder: "Album", value: a.title, "aria-label": "Album title", on: { change: (e) => { a.title = e.target.value; delete a.demo; changed("albums") } } }),
-        h("input", { type: "text", placeholder: "Artist", value: a.artist, "aria-label": "Artist", on: { change: (e) => { a.artist = e.target.value; delete a.demo; changed("albums") } } }))),
+        h("p", { class: "note" }, usesReading() ? t("music.used") : t("music.unused")),
+        tags.length ? h("div", { class: "tags" }, tags.map((x) => h("span", {}, x))) : null,
+        bipolar(t("music.calm"), t("music.agitated"), a.energy ?? ch.energy ?? 0.5, (v) => { a.energy = v; changed() }),
+        bipolar(t("music.melancholic"), t("music.joyful"), a.valence ?? ch.valence ?? 0.5, (v) => { a.valence = v; changed() }),
+        (a.energy != null || a.valence != null) && h("button", { class: "btn small ghost", on: { click: () => { delete a.energy; delete a.valence; changed("albums") } } }, t("music.reset")))),
   )
 }
 
-// listening data of one album
+// listening data of one album: all optional
 function buildListening(a) {
   const { year, month } = state.recipe.data
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate()
   const first = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7 // monday first
   const set = new Set(a.days || [])
   const favs = a.favorites || (a.favorites = [])
+  const weekday = (i) => new Intl.DateTimeFormat(tr.lang, { weekday: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)))
   return [
-    h("div", { class: "grid3" },
-      numberField("Plays", a.plays, (v) => { a.plays = v; changed() }, { placeholder: "once" }),
-      numberField("Minutes", a.minutes, (v) => { a.minutes = v; changed() }),
-      numberField("Tracks", a.tracks, (v) => { a.tracks = v; changed() })),
+    h("p", { class: "note" }, t("listen.intro")),
+    h("div", { class: "grid2" },
+      numberField(t("listen.minutes"), a.minutes, (v) => { a.minutes = v; delete a.dayMinutes; changed("albums") }),
+      numberField(t("listen.plays"), a.plays, (v) => { a.plays = v; changed("albums") })),
     h("div", { class: "field" },
-      h("span", { class: "label-row" }, "Days you listened", h("output", {}, set.size ? `${set.size} days` : "auto")),
+      h("span", { class: "label-row" }, t("listen.days"), h("output", {}, set.size ? t("unit.days", { n: set.size }) : t("listen.noDays"))),
       h("div", { class: "calendar" },
-        ["M", "T", "W", "T", "F", "S", "S"].map((d) => h("div", { class: "wd" }, d)),
+        Array.from({ length: 7 }, (_, i) => h("div", { class: "wd" }, weekday(i))),
         Array.from({ length: first }, () => h("span")),
         Array.from({ length: days }, (_, i) => {
           const d = i + 1
-          return h("button", { class: "chip", "aria-pressed": String(set.has(d)), on: { click: (e) => {
+          return h("button", { class: "chip", "aria-pressed": String(set.has(d)), "aria-label": t("listen.dayN", { n: d }), on: { click: (e) => {
             set.has(d) ? set.delete(d) : set.add(d)
             a.days = [...set].sort((x, y) => x - y)
+            delete a.dayMinutes
             e.currentTarget.setAttribute("aria-pressed", String(set.has(d)))
             changed()
           } } }, d)
         }))),
     h("div", { class: "field" },
-      h("span", {}, "Favourite tracks: the goals"),
+      h("span", {}, t("listen.favourites")),
       h("div", { class: "favs" },
         favs.map((f, i) => h("div", { class: "fav" },
-          h("input", { type: "text", value: f.title, placeholder: "Track", "aria-label": "Track", on: { change: (e) => { f.title = e.target.value; changed() } } }),
-          h("input", { type: "number", min: 1, value: f.plays ?? "", placeholder: "plays", "aria-label": "Plays", on: { change: (e) => { f.plays = +e.target.value || null; changed() } } }),
-          h("button", { class: "btn icon", "aria-label": "Remove track", on: { click: () => { favs.splice(i, 1); changed("albums") } } }, "×")))),
-      h("button", { class: "btn small", on: { click: () => { favs.push({ title: "", plays: null }); refresh("albums") } } }, "+ Favourite track")),
-    h("p", { class: "note" }, "Without these, the album counts as heard once, start to end, on days the seed picks. Plays add rings, minutes spread the ink, days place it in the grid, favourites become goals with a gravity field."),
+          h("input", { type: "text", value: f.title, placeholder: t("listen.track"), "aria-label": t("listen.track"), on: { change: (e) => { f.title = e.target.value; changed() } } }),
+          h("input", { type: "number", min: 1, value: f.plays ?? "", placeholder: t("listen.playsPh"), "aria-label": t("listen.plays"), on: { change: (e) => { f.plays = +e.target.value || null; changed() } } }),
+          h("button", { class: "btn icon", "aria-label": t("listen.removeTrack"), on: { click: () => { favs.splice(i, 1); changed("albums") } } }, "×")))),
+      h("button", { class: "btn small", on: { click: () => { favs.push({ title: "", plays: null }); refresh("albums") } } }, t("listen.addFavourite"))),
   ]
 }
 
-// 04 — colour
+// 02 — import your music data: files read on this device; nothing is uploaded
+const imp = { streams: null, files: [], month: null, pick: new Set(), error: "", pie: null, pieImage: null, path: null }
+const keyOf = (a) => `${a.title}␟${a.artist}`.toLowerCase()
+function importedMonth() {
+  if (!imp.streams || !imp.month) return null
+  return monthFromHistory(imp.streams, { ...imp.month, files: imp.files })
+}
+async function readHistoryFiles(files) {
+  imp.error = ""
+  try {
+    const arrays = await Promise.all([...files].map(async (f) => JSON.parse(await f.text())))
+    const { streams } = readExport(arrays)
+    if (!streams.length) throw new Error("empty")
+    imp.streams = streams
+    imp.files = [...files].map((f) => f.name)
+    const months = monthsIn(streams)
+    const d = state.recipe.data
+    imp.month = months.find((m) => m.year === d.year && m.month === d.month) ?? months[0]
+    imp.pick = new Set(importedMonth().albums.slice(0, 8).map(keyOf))
+  } catch (e) {
+    imp.streams = null
+    imp.error = e instanceof SyntaxError ? t("import.errorJson") : e.message === "empty" ? t("import.errorEmpty") : t("import.errorNotHistory")
+  }
+  refresh("import")
+}
+function useImported(month) {
+  const chosen = { ...month, albums: month.albums.filter((a) => imp.pick.has(keyOf(a))) }
+  if (!chosen.albums.length) return
+  const d = state.recipe.data
+  if (albums().every((a) => a.demo) || d.year !== month.period.year || d.month !== month.period.month) d.albums = []
+  d.year = month.period.year
+  d.month = month.period.month
+  for (const a of toRecipeAlbums(chosen, { uid })) {
+    const same = albums().find((x) => keyOf(x) === keyOf(a))
+    if (same) Object.assign(same, { minutes: a.minutes, plays: a.plays, days: a.days, dayMinutes: a.dayMinutes, favorites: a.favorites, imported: a.imported })
+    else albums().push(a)
+  }
+  changed("albums", "period", "import", "color")
+  showTab("albums")
+}
+async function readCovers(btn) {
+  const todo = albums().filter((a) => a.imported && !a.palette?.length && !a.failed)
+  for (const [i, a] of todo.entries()) {
+    btn.textContent = t("import.readingN", { i: i + 1, n: todo.length })
+    try {
+      const found = await searchAlbums(`${a.artist} ${a.title}`)
+      const norm = (x) => x.toLowerCase().replace(/\s*[([].*?[)\]]\s*/g, "").trim()
+      const hit = found.find((r) => norm(r.title) === norm(a.title)) ?? found.find((r) => norm(r.title).startsWith(norm(a.title)))
+      if (!hit) { a.failed = true; continue }
+      const read = await readAlbum(hit.id)
+      // the listening stays the history's; the album lends its colours and its reading
+      for (const k of ["year", "tracks", "albumMinutes", "genres", "tags", "tempo", "loudness", "length", "character", "palette", "source"]) if (read[k] != null) a[k] = read[k]
+    } catch { a.failed = true }
+    changed("albums", "color")
+  }
+  refresh("import")
+}
+function buildImport() {
+  const paths = [
+    ["history", t("import.pathHistory"), t("import.pathHistoryNote")],
+    ["pie", t("import.pathPie"), t("import.pathPieNote")],
+    ["apple", t("import.pathApple"), t("import.pathAppleNote")],
+    ["manual", t("import.pathManual"), t("import.pathManualNote")],
+  ]
+  const parts = [
+    h("p", { class: "note" }, t("import.intro")),
+    h("div", { class: "paths", role: "group", "aria-label": t("group.import") },
+      paths.map(([id, title, note]) => h("button", { class: "path", type: "button", "aria-pressed": String(imp.path === id), on: { click: () => {
+        if (id === "manual") { imp.path = null; showTab("albums"); setTimeout(() => searchInput.focus(), 0); return }
+        imp.path = imp.path === id ? null : id
+        refresh("import")
+      } } }, h("b", {}, title), h("small", {}, note)))),
+  ]
+  if (imp.path === "history") parts.push(buildHistory())
+  if (imp.path === "pie") parts.push(buildPie())
+  if (imp.path === "apple") parts.push(h("p", { class: "note" }, t("import.appleDetail")))
+  if (albums().some((a) => a.imported && !a.palette?.length && !a.failed)) {
+    const b = h("button", { class: "btn wide", on: { click: () => readCovers(b) } }, t("import.readCovers"))
+    parts.push(b, h("p", { class: "note" }, t("import.readCoversNote")))
+  }
+  return parts
+}
+function buildHistory() {
+  const month = importedMonth()
+  const out = [
+    h("p", { class: "note" }, t("import.historyHow")),
+    h("label", { class: "btn wide file" }, imp.streams ? t("import.filesRead", { n: imp.files.length }) : t("import.chooseFiles"),
+      h("input", { type: "file", accept: "application/json,.json", multiple: true, on: { change: (e) => e.target.files.length && readHistoryFiles(e.target.files) } })),
+    imp.error && h("p", { class: "note warn", role: "alert" }, imp.error),
+  ]
+  if (!month) return h("div", { class: "import-box" }, out)
+  const months = monthsIn(imp.streams)
+  out.push(
+    h("label", { class: "field" }, h("span", {}, t("import.month")),
+      h("select", { on: { change: (e) => { const [y, m] = e.target.value.split("-").map(Number); imp.month = { year: y, month: m }; imp.pick = new Set(importedMonth().albums.slice(0, 8).map(keyOf)); refresh("import") } } },
+        months.map((m) => h("option", { value: `${m.year}-${m.month}`, selected: m.year === imp.month.year && m.month === imp.month.month }, `${tr.month(m.month)} ${m.year} · ${dur(m.minutes)}`)))),
+    h("p", { class: "note" }, t("import.monthSummary", { albums: month.albums.length, plays: month.playCounts.total, time: dur(month.listeningDuration.minutes) })),
+    h("div", { class: "import-list", role: "group", "aria-label": t("import.review") },
+      month.albums.slice(0, 40).map((a) => {
+        const k = keyOf(a)
+        const fav = a.favorites.length ? ` · ♥ ${a.favorites.map((f) => f.title).join(", ")}` : ""
+        return h("label", { class: "import-row" },
+          h("input", { type: "checkbox", checked: imp.pick.has(k), on: { change: (e) => { e.target.checked ? imp.pick.add(k) : imp.pick.delete(k); refresh("import") } } }),
+          h("span", { class: "import-main" }, h("b", {}, a.title),
+            h("small", {}, `${a.artist} · ${t("unit.plays", { n: a.plays })} · ${dur(a.minutes)} · ${t("unit.days", { n: a.days.length })}${fav}`)))
+      })),
+    ...month.notes.map((n) => h("p", { class: "note" }, t(`importNote.${n.code}`, { n: n.n }))),
+    h("button", { class: "btn primary wide", disabled: !imp.pick.size, on: { click: () => useImported(month) } },
+      t("import.use", { n: imp.pick.size, period: `${tr.month(month.period.month)} ${month.period.year}` })),
+  )
+  return h("div", { class: "import-box" }, out)
+}
+function buildPie() {
+  const pieText = h("textarea", { rows: 6, placeholder: t("import.piePlaceholder"), "aria-label": t("import.pieText") })
+  if (imp.pie?.text) pieText.value = imp.pie.text
+  return h("div", { class: "import-box" },
+    h("p", { class: "note" }, t("import.pieHow")),
+    h("label", { class: "btn small ghost file" }, t("import.pieShow"), h("input", { type: "file", accept: "image/*", on: { change: (e) => { const f = e.target.files[0]; if (!f) return; if (imp.pieImage) URL.revokeObjectURL(imp.pieImage); imp.pieImage = URL.createObjectURL(f); refresh("import") } } })),
+    imp.pieImage && h("img", { class: "pie-shot", src: imp.pieImage, alt: t("import.pieAlt") }),
+    pieText,
+    h("button", { class: "btn small", on: { click: () => { imp.pie = { text: pieText.value, data: parsePieText(pieText.value, state.recipe.data) }; refresh("import") } } }, t("import.pieRead")),
+    imp.pie?.data && h("div", { class: "pie-review" },
+      imp.pie.data.genres.length ? h("p", { class: "note" }, h("strong", {}, t("import.pieGenres") + " "), imp.pie.data.genres.map((g) => g.name + (g.share != null ? ` ${Math.round(g.share * 100)}%` : "")).join(" · ")) : null,
+      imp.pie.data.artists.length ? h("div", { class: "field" }, h("span", {}, t("import.pieArtists")),
+        h("div", { class: "tags" }, imp.pie.data.artists.map((a) => h("button", { class: "chip", type: "button", on: { click: () => { showTab("albums"); searchInput.value = a.name; searchInput.dispatchEvent(new Event("input")); searchInput.focus() } } }, a.name)))) : null,
+      ...imp.pie.data.notes.map((n) => h("p", { class: "note" }, t(`importNote.${n.code}`)))))
+}
+
+// 05 — colour
 async function paletteFromFile(file, a) {
   const bmp = await createImageBitmap(file)
   const c = new OffscreenCanvas(64, 64)
@@ -502,70 +523,65 @@ async function paletteFromFile(file, a) {
   changed("albums", "color")
 }
 function buildColor() {
-  const a = current() ?? albums()[0]
+  const a = albums().find((x) => x.id === state.selected) ?? albums()[0]
   const st = S()
+  const ground = state.comp?.field
   return [
     a
       ? h("div", { class: "field" },
-          h("span", { class: "label-row" }, a.title || "Untitled album", h("output", {}, a.palette?.length ? "" : "auto")),
+          h("span", { class: "label-row" }, a.title || t("album.untitled"), h("output", {}, a.palette?.length ? "" : t("color.auto"))),
           h("div", { class: "palette" },
             (a.palette || []).map((c, i) =>
               h("div", { class: "swatch", style: { background: c.hex }, title: c.hex },
-                h("input", { type: "color", value: c.hex.toLowerCase(), "aria-label": `Colour ${i + 1}`, on: { input: (e) => { c.hex = e.target.value.toUpperCase(); e.target.parentElement.style.background = c.hex; changed() }, change: () => refresh("albums") } }),
-                h("button", { "aria-label": "Remove colour", on: { click: () => { a.palette.splice(i, 1); changed("albums", "color") } } }, "×"))),
+                h("input", { type: "color", value: c.hex.toLowerCase(), "aria-label": t("color.colourN", { n: i + 1 }), on: { input: (e) => { c.hex = e.target.value.toUpperCase(); e.target.parentElement.style.background = c.hex; changed() }, change: () => refresh("albums") } }),
+                h("button", { "aria-label": t("color.remove"), on: { click: () => { a.palette.splice(i, 1); changed("albums", "color") } } }, "×"))),
             (a.palette?.length ?? 0) < 6 &&
-              h("button", { class: "swatch add", "aria-label": "Add colour", on: { click: () => { (a.palette ||= []).push({ hex: "#888888", weight: 0.15 }); changed("albums", "color") } } }, "+")),
-          h("label", { class: "btn file" }, "Extract from a cover image",
+              h("button", { class: "swatch add", "aria-label": t("color.add"), on: { click: () => { (a.palette ||= []).push({ hex: "#888888", weight: 0.15 }); changed("albums", "color") } } }, "+")),
+          h("label", { class: "btn file" }, t("color.extract"),
             h("input", { type: "file", accept: "image/*", on: { change: (e) => e.target.files[0] && paletteFromFile(e.target.files[0], a) } })),
-          h("p", { class: "note" }, "Found albums bring their cover's colours. The cover only lends them: it is read on this device, reduced to five pigments in OKLab, and never drawn on the poster nor stored."))
+          h("p", { class: "note" }, t("color.note")))
       : null,
-    slider("Chroma", "chroma", { min: 0.4, max: 1.4, fmt: (v) => `${Math.round(v * 100)}%` }),
-    h("div", { class: "field" },
-      h("span", {}, "Paper"),
+    ground && h("p", { class: "note" }, h("span", { class: "ground-chip", style: { background: ground.ground } }), " ", t(`color.ground.${ground.groundKind}`)),
+    slider(t("color.chroma"), "chroma", { min: 0.4, max: 1.4, fmt: (v) => `${Math.round(v * 100)}%` }),
+    st.family !== "field" && st.family !== "waves" && h("div", { class: "field" },
+      h("span", {}, t("color.paper")),
       h("div", { class: "papers" },
         Object.entries(PAPERS).map(([k, p]) =>
-          h("button", { class: "chip", "aria-pressed": String(st.paper === k), on: { click: () => { st.paper = k; changed("color") } } }, h("i", { style: { background: p.hex } }), p.label)))),
+          h("button", { class: "chip", "aria-pressed": String(st.paper === k), on: { click: () => { st.paper = k; changed("color") } } }, h("i", { style: { background: p.hex } }), t(`paper.${k}`))))),
   ]
 }
 
-// 05 — flow
+// 04 — form
 const GLYPH = {
+  field: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1"><path d="M3 9c6 0 9 3 13 3s7-2 11-2"/><path d="M3 14c6 0 8 2 12 2 3 0 4-3 7-3 2 0 3 2 5 2"/><path d="M3 20c5 0 8-3 11-1s3 5 7 5 4-3 6-3"/><circle cx="21" cy="13" r="2.2"/></svg>',
   waves: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1"><ellipse cx="15" cy="15" rx="12" ry="8" transform="rotate(-18 15 15)"/><ellipse cx="15" cy="15" rx="10" ry="6.4" transform="rotate(-8 15 15)"/><ellipse cx="15" cy="15" rx="8" ry="5" transform="rotate(4 15 15)"/><ellipse cx="15" cy="15" rx="6" ry="3.6" transform="rotate(16 15 15)"/></svg>',
   auto: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 10c5-4 8 4 13 0" /><circle cx="22" cy="10" r="4" opacity=".75"/><path d="M5 22c3-3 6-3 9 0s6 3 9 0" opacity=".55"/></svg>',
   flow: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 22c6-10 10 2 16-8s8-6 8-6"/><path d="M3 15c6-9 10 3 16-6" opacity=".55"/></svg>',
   rings: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="13" cy="15" r="3"/><circle cx="13" cy="15" r="7" opacity=".75"/><circle cx="17" cy="15" r="11" opacity=".45"/></svg>',
   cloud: '<svg viewBox="0 0 30 30"><defs><radialGradient id="g"><stop offset="0" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="16" r="10" fill="url(#g)"/><circle cx="19" cy="12" r="8" fill="url(#g)" opacity=".7"/></svg>',
 }
-const BLURB = {
-  waves: "One ribbon of hairline loops, read from the centre out: day 1 inside, the last day outside. The music bends it, the covers colour it.",
-  auto: "Each album moves the water its own way: agitated music combs, rhythmic music vibrates, calm music breathes.",
-  flow: "Combed along the month: long ribbons that cross.",
-  rings: "Drops and vibration: rings that interfere.",
-  cloud: "Breath and bleed: fields that open and merge.",
-}
 function buildFlow() {
   const st = S()
   return [
     h("div", { class: "families" },
-      Object.entries(FAMILIES).map(([k, f]) => {
-        const b = h("button", { class: "btn family", "aria-pressed": String(st.family === k), on: { click: () => { st.family = k; changed("flow") } } },
-          h("span", { class: "glyph" }), h("b", {}, f.label), h("small", {}, BLURB[k]))
-        b.firstChild.innerHTML = GLYPH[k]
-        return b
-      })),
-    slider("Flow", "flow"),
-    slider("Vibration", "vibration"),
-    h("details", { class: "advanced" }, h("summary", {}, "More"),
-      h("div", {}, slider("Turbulence", "turbulence"), slider("Density", "density"))),
+      Object.keys(FAMILIES).map((k) =>
+        h("button", { class: "btn family", "aria-pressed": String(st.family === k), on: { click: () => { st.family = k; changed("flow", "albums", "color", "composition") } } },
+          h("span", { class: "glyph", html: GLYPH[k] }), h("b", {}, t(`form.${k}`)), h("small", {}, t(`form.${k}.blurb`))))),
+    slider(t("flow.flow"), "flow"),
+    st.family !== "field" && slider(t("flow.vibration"), "vibration"),
+    h("details", { class: "advanced" }, h("summary", {}, t("common.more")),
+      h("div", {}, slider(t("flow.turbulence"), "turbulence"), slider(t("flow.density"), "density"),
+        st.family === "field" && h("p", { class: "note" }, t("flow.fieldNote")))),
   ]
 }
 
 // 06 — texture
 function buildTexture() {
+  const marbling = !["field", "waves"].includes(S().family)
   return [
-    slider("Grain", "grain"),
-    slider("Bleed", "bleed"),
-    h("details", { class: "advanced" }, h("summary", {}, "More"), h("div", {}, slider("Porosity", "porosity"))),
+    slider(t("texture.grain"), "grain"),
+    slider(S().family === "field" ? t("texture.weight") : t("texture.bleed"), "bleed"),
+    marbling && h("details", { class: "advanced" }, h("summary", {}, t("common.more")), h("div", {}, slider(t("texture.porosity"), "porosity"))),
   ]
 }
 
@@ -573,20 +589,20 @@ function buildTexture() {
 function buildComposition() {
   const st = S()
   return [
-    h("div", { class: "field" }, h("span", {}, "The month's path"),
-      seg(Object.entries(PATHS), st.path, (v) => { st.path = v; changed("composition") })),
+    !["field", "waves"].includes(st.family) && h("div", { class: "field" }, h("span", {}, t("comp.path")),
+      seg(Object.keys(PATHS).map((k) => [k, t(`path.${k}`)]), st.path, (v) => { st.path = v; changed("composition") })),
     h("div", { class: "field" },
-      h("span", { class: "label-row" }, "Seed", h("output", {}, `algorithm v${ALGORITHM}`)),
+      h("span", { class: "label-row" }, t("comp.seed"), h("output", {}, t("comp.algorithm", { v: ALGORITHM }))),
       h("div", { class: "row" },
-        h("input", { type: "number", value: state.recipe.seed, "aria-label": "Seed", style: { flex: 1 }, on: { change: (e) => setSeed(+e.target.value || 0) } }),
-        h("button", { class: "btn", on: { click: variation } }, "Variation")),
+        h("input", { type: "number", value: state.recipe.seed, "aria-label": t("comp.seed"), style: { flex: 1 }, on: { change: (e) => setSeed(+e.target.value || 0) } }),
+        h("button", { class: "btn", on: { click: variation } }, t("tool.variation"))),
       state.seeds.length > 1 &&
         h("div", { class: "seeds" }, state.seeds.map((s) =>
           h("button", { class: "chip", "aria-pressed": String(s === state.recipe.seed), on: { click: () => setSeed(s) } }, s)))),
-    h("p", { class: "note" }, "Same data, same seed and same algorithm version: the same poster. Another seed is a variation of the same month."),
+    h("p", { class: "note" }, t("comp.seedNote")),
     buildVersions(),
-    slider("Border", "border", { min: 0, max: 20, step: 1, fmt: (v) => `${v} mm` }),
-    h("label", { class: "toggle" }, "Reading key on the poster",
+    slider(t("comp.border"), "border", { min: 0, max: 20, step: 1, fmt: (v) => `${v} mm` }),
+    h("label", { class: "toggle" }, t("comp.key"),
       h("input", { type: "checkbox", checked: st.text, on: { change: (e) => { st.text = e.target.checked; changed() } } })),
   ]
 }
@@ -595,16 +611,16 @@ function buildVersions() {
   const list = h("div", { class: "versions" },
     state.versions.map((v, i) =>
       h("div", { class: "version", "aria-current": String(state.compare === i) },
-        h("img", { src: v.thumb, alt: `Kept version ${i + 1}` }),
-        h("div", { class: "v-meta" }, h("b", {}, `Seed ${v.recipe.seed}`), h("span", {}, `${FAMILIES[v.recipe.settings.family]?.label ?? ""} · ${v.recipe.data.albums.length} albums`)),
+        h("img", { src: v.thumb, alt: t("versions.alt", { n: i + 1 }) }),
+        h("div", { class: "v-meta" }, h("b", {}, t("poster.seed", { seed: v.recipe.seed })), h("span", {}, `${t(`form.${v.recipe.settings.family}`)} · ${t("poster.albums", { n: v.recipe.data.albums.length })}`)),
         h("div", { class: "v-tools" },
-          h("button", { class: "btn small", "aria-pressed": String(state.compare === i), on: { click: () => setCompare(state.compare === i ? null : i) } }, "Compare"),
-          h("button", { class: "btn small ghost", on: { click: () => restoreVersion(i) } }, "Restore"),
-          h("button", { class: "btn icon", "aria-label": "Forget version", on: { click: () => forgetVersion(i) } }, "×")))))
+          h("button", { class: "btn small", "aria-pressed": String(state.compare === i), on: { click: () => setCompare(state.compare === i ? null : i) } }, t("tool.compare")),
+          h("button", { class: "btn small ghost", on: { click: () => restoreVersion(i) } }, t("versions.restore")),
+          h("button", { class: "btn icon", "aria-label": t("versions.forget"), on: { click: () => forgetVersion(i) } }, "×")))))
   return h("div", { class: "field" },
-    h("span", { class: "label-row" }, "Versions", h("output", {}, state.versions.length ? `${state.versions.length} kept` : "")),
+    h("span", { class: "label-row" }, t("versions.title"), h("output", {}, state.versions.length ? t("versions.kept", { n: state.versions.length }) : "")),
     list,
-    h("button", { class: "btn wide", on: { click: keepVersion } }, "Keep this version"))
+    h("button", { class: "btn wide", on: { click: keepVersion } }, t("versions.keep")))
 }
 function storeVersions() {
   try { localStorage.setItem(VERSIONS, JSON.stringify(state.versions)) } catch { state.versions.shift(); storeVersions() }
@@ -620,7 +636,7 @@ function keepVersion() {
 }
 function restoreVersion(i) {
   state.recipe = structuredClone(state.versions[i].recipe)
-  state.selected = albums()[0]?.id ?? null
+  state.selected = null
   setCompare(null)
   changed()
   refreshAll()
@@ -640,13 +656,12 @@ function setCompare(i) {
   if (i != null) {
     const v = state.versions[i]
     $("#compareImg").src = v.thumb
-    $("#compareCap").textContent = `Kept · seed ${v.recipe.seed} · ${FAMILIES[v.recipe.settings.family]?.label ?? ""}`
+    $("#compareCap").textContent = `${t("versions.keptOne")} · ${t("poster.seed", { seed: v.recipe.seed })} · ${t(`form.${v.recipe.settings.family}`)}`
   }
   refresh("composition")
   applyZoom()
   schedule()
 }
-
 function setSeed(s) {
   state.recipe.seed = s
   if (!state.seeds.includes(s)) state.seeds = [...state.seeds, s].slice(-6)
@@ -657,20 +672,22 @@ function variation() {
   setSeed(Math.floor(Math.random() * 9000) + 1000)
 }
 
-// 08 — export
+// 08 — export and publish
 const exportBar = h("div", { class: "progress", hidden: true }, h("i"))
 function buildExport() {
   return [
-    h("button", { class: "btn primary wide", on: { click: () => exportPng(3508, "A3-300dpi") } }, "PNG · A3 · 300 dpi"),
+    h("button", { class: "btn primary wide", on: { click: openPublish } }, t("publish.button")),
+    h("p", { class: "note" }, galleryReady ? t("publish.note") : t("publish.unavailable")),
+    h("button", { class: "btn wide", on: { click: () => exportPng(3508, "A3-300dpi") } }, t("export.pngA3")),
     h("div", { class: "row" },
-      h("button", { class: "btn small", on: { click: () => exportPng(1600, "screen") } }, "PNG · screen"),
-      h("button", { class: "btn small", on: { click: exportSvg } }, "SVG · vector")),
+      h("button", { class: "btn small", on: { click: () => exportPng(1600, "screen") } }, t("export.pngScreen")),
+      h("button", { class: "btn small", on: { click: exportSvg } }, t("export.svg"))),
     h("div", { class: "row" },
-      h("button", { class: "btn small ghost", on: { click: exportRecipe } }, "Save recipe"),
-      h("label", { class: "btn small ghost file" }, "Open recipe",
+      h("button", { class: "btn small ghost", on: { click: exportRecipe } }, t("export.saveRecipe")),
+      h("label", { class: "btn small ghost file" }, t("export.openRecipe"),
         h("input", { type: "file", accept: "application/json,.json", on: { change: (e) => e.target.files[0] && openRecipe(e.target.files[0]) } }))),
     exportBar,
-    h("p", { class: "note" }, "A3 at 300 dpi is 3508 × 4961 px, in sRGB. The SVG has the ink shapes and the key, without grain or paper. The recipe holds the data, seed, version, settings and palettes needed to make this poster again."),
+    h("p", { class: "note" }, t("export.note")),
   ]
 }
 const fileName = (ext, tag = "") => {
@@ -687,26 +704,25 @@ async function exportPng(width, tag) {
   if (exporting) return
   exporting = true
   const qe = $("#quickExport")
-  const label = qe.textContent
   exportBar.hidden = false
   const progress = (f) => {
     exportBar.firstChild.style.width = `${Math.round(f * 100)}%`
-    qe.textContent = f < 1 ? `${Math.round(f * 100)}%` : label
+    qe.textContent = f < 1 ? `${Math.round(f * 100)}%` : t("tool.export")
   }
   try {
     const blob = await renderJob({ kind: "png", recipe: structuredClone(state.recipe), width }, progress)
     download(blob, fileName("png", tag))
-    alertLine(`Exported ${width} × ${Math.round((width * SHEET.h) / SHEET.w)} px.`)
+    alertLine(t("export.done", { w: width, h: Math.round((width * SHEET.h) / SHEET.w) }))
   } catch (e) {
-    alertLine(`Export failed: ${e.message}`)
+    alertLine(t("export.failed", { error: e.message }))
   } finally {
     exporting = false
     exportBar.hidden = true
-    qe.textContent = label
+    qe.textContent = t("tool.export")
   }
 }
 function exportSvg() {
-  download(new Blob([posterSvg(compose(state.recipe), FONT)], { type: "image/svg+xml" }), fileName("svg"))
+  download(new Blob([posterSvg(compose(state.recipe), meta())], { type: "image/svg+xml" }), fileName("svg"))
 }
 function exportRecipe() {
   const comp = compose(state.recipe)
@@ -728,17 +744,71 @@ async function openRecipe(file) {
     const r = JSON.parse(await file.text())
     if (!r.data?.albums) throw new Error("not a recipe")
     state.recipe = { seed: r.seed, data: r.data, settings: { ...DEFAULT_SETTINGS, ...r.settings } }
-    state.selected = albums()[0]?.id ?? null
-    if (r.algorithm !== ALGORITHM) alertLine(`Recipe made with v${r.algorithm}; this is v${ALGORITHM}: the poster may differ.`)
+    state.selected = null
+    if (r.algorithm !== ALGORITHM) alertLine(t("export.otherVersion", { v: r.algorithm, now: ALGORITHM }))
     changed()
     refreshAll()
   } catch {
-    alertLine("That file is not an Album Poster recipe.")
+    alertLine(t("export.notRecipe"))
   }
 }
 function alertLine(msg) {
   $("#stageInfo").lastElementChild.textContent = msg
 }
+
+// ── publish to the gallery: a name, a clear consent, the image ───────────────
+let publishOpened = 0
+function openPublish() {
+  const dlg = $("#publishDlg")
+  $("#publishState").textContent = ""
+  $("#publishState").className = "note"
+  $("#publishForm").hidden = false
+  $("#publishDone").hidden = true
+  $("#publishSubmit").disabled = !galleryReady
+  $("#publishUnavailable").hidden = galleryReady
+  const d = state.recipe.data
+  $("#publishPeriodLabel").textContent = t("publish.showPeriod", { period: `${tr.month(d.month)} ${d.year}` })
+  publishOpened = performance.now()
+  dlg.showModal()
+  setTimeout(() => $("#publishName").focus(), 0)
+}
+$("#publishCancel").onclick = () => $("#publishDlg").close()
+$("#publishClose").onclick = () => $("#publishDlg").close()
+$("#publishForm").addEventListener("submit", async (e) => {
+  e.preventDefault()
+  const name = cleanName($("#publishName").value)
+  const stateLine = $("#publishState")
+  stateLine.className = "note"
+  if (name.length < 1) { stateLine.textContent = t("publish.nameRequired"); stateLine.classList.add("warn"); return }
+  if (name.length > NAME_MAX) { stateLine.textContent = t("publish.nameTooLong", { n: NAME_MAX }); stateLine.classList.add("warn"); return }
+  const btn = $("#publishSubmit")
+  btn.disabled = true
+  stateLine.textContent = t("publish.rendering")
+  try {
+    const showPeriod = $("#publishPeriod").checked
+    const image = await renderJob({ kind: "publish", recipe: structuredClone(state.recipe), width: 1000, period: showPeriod })
+    stateLine.textContent = t("publish.sending")
+    const d = state.recipe.data
+    const out = await publishPoster({
+      name,
+      period: showPeriod ? { year: d.year, month: d.month } : null,
+      algorithm: ALGORITHM,
+      image,
+      website: $("#publishWebsite").value,
+      elapsed: performance.now() - publishOpened,
+    })
+    $("#publishForm").hidden = true
+    $("#publishDone").hidden = false
+    $("#publishLink").href = `../?poster=${encodeURIComponent(out.id)}#posters`
+    stateLine.textContent = ""
+  } catch (err) {
+    const code = err instanceof GalleryError ? err.code : "server"
+    stateLine.textContent = t(`publish.error.${code}`) === `publish.error.${code}` ? t("publish.error.server") : t(`publish.error.${code}`)
+    stateLine.classList.add("warn")
+  } finally {
+    btn.disabled = !galleryReady
+  }
+})
 
 // ── poster ───────────────────────────────────────────────────────────────────
 const frame = $("#posterFrame")
@@ -769,6 +839,7 @@ if (worker) {
   worker.onerror = () => { worker = null; for (const j of jobs.values()) j.reject(new Error("worker")); jobs.clear() }
 }
 function renderJob(job, progress) {
+  job = { ...job, i18n: i18nJob() }
   if (!worker) return renderHere(job, progress)
   const id = ++jobId
   // a newer preview replaces an older one: the older promise never settles
@@ -781,8 +852,16 @@ function renderJob(job, progress) {
 async function renderHere(job, progress) {
   await document.fonts.ready
   const c = new OffscreenCanvas(1, 1)
-  await renderPoster(compose(job.recipe), c, { width: job.width, makeCanvas: (w, hh) => new OffscreenCanvas(w, hh), meta: FONT, onProgress: progress })
-  return job.kind === "png" ? c.convertToBlob({ type: "image/png" }) : c.transferToImageBitmap()
+  await renderPoster(compose(job.recipe), c, { width: job.width, makeCanvas: (w, hh) => new OffscreenCanvas(w, hh), meta: { ...meta(), publish: job.kind === "publish", period: Boolean(job.period) }, onProgress: progress })
+  if (job.kind === "png") return c.convertToBlob({ type: "image/png" })
+  if (job.kind === "publish") {
+    for (const q of [0.86, 0.76, 0.64, 0.5]) {
+      let b = await c.convertToBlob({ type: "image/webp", quality: q })
+      if (b.type !== "image/webp") b = await c.convertToBlob({ type: "image/jpeg", quality: q })
+      if (b.size <= 880 * 1024 || q === 0.5) return b
+    }
+  }
+  return c.transferToImageBitmap()
 }
 async function draw() {
   const my = ++ticket
@@ -791,13 +870,12 @@ async function draw() {
   state.comp = comp
   summary()
   blueprint(comp)
-  ambient(comp)
   info(comp)
   const target = Math.min(2000, Math.max(600, Math.round(frame.clientWidth * Math.min(2, devicePixelRatio || 1))))
   const t0 = performance.now()
   for (const width of [Math.min(420, target), target]) {
     let bitmap
-    try { bitmap = await renderJob({ kind: "preview", recipe: structuredClone(state.recipe), width }) } catch (e) { alertLine(`Could not draw the poster: ${e.message}`); break }
+    try { bitmap = await renderJob({ kind: "preview", recipe: structuredClone(state.recipe), width }) } catch (e) { alertLine(t("poster.failed", { error: e.message })); break }
     if (my !== ticket) return bitmap.close?.()
     back.width = bitmap.width
     back.height = bitmap.height
@@ -813,26 +891,23 @@ function swap() {
   back.classList.remove("back")
   front.classList.add("back")
   ;[front, back] = [back, front]
-  front.setAttribute("aria-label", "Generated poster")
+  front.setAttribute("aria-label", t("poster.aria"))
   back.removeAttribute("aria-label")
 }
 function blueprint(comp) {
   const on = $("#blueprintBtn").getAttribute("aria-pressed") === "true"
   const layer = $("#blueprint")
   layer.hidden = !on
-  if (on) layer.innerHTML = blueprintSvg(comp)
-}
-function ambient(comp) {
-  const [a, b] = comp.palette
-  const st = $("#stage").style
-  st.setProperty("--ambient-1", a ? a + "2b" : "transparent")
-  st.setProperty("--ambient-2", b ? b + "22" : "transparent")
+  if (!on) return
+  layer.innerHTML = comp.kind === "field"
+    ? fieldBlueprint(comp, { mode: "overlay", t, monthName: tr.month(comp.month.month) }).svg
+    : blueprintSvg(comp, { t })
 }
 function info(comp) {
-  const t = posterText(comp)
+  const tx = posterText(comp, tr)
   $("#stageInfo").replaceChildren(
-    h("span", {}, `${t.month} ${t.year} · ${t.line1}`),
-    h("span", {}, `Seed ${comp.seed} · A3 297 × 420 mm${comp.stats.estimated.length ? " · some values estimated" : ""}`),
+    h("span", {}, `${tx.month} ${tx.year} · ${tx.line1}`),
+    h("span", {}, `${t("poster.seed", { seed: comp.seed })} · A3 297 × 420 mm`),
   )
 }
 
@@ -865,6 +940,7 @@ $("#blueprintBtn").onclick = () => {
 }
 $("#compareBtn").onclick = () => setCompare(state.compare == null ? state.versions.length - 1 : null)
 $("#quickExport").onclick = () => exportPng(3508, "A3-300dpi")
+$("#publishBtn").onclick = openPublish
 $("#sheetHandle").onclick = () => openSheet(!$("#panel").classList.contains("open"))
 new ResizeObserver(() => { applyZoom(); schedule() }).observe(scroller)
 
@@ -901,9 +977,10 @@ $("#algo").textContent = ALGORITHM
 $("#stageInfo").append(h("span"), h("span"))
 dots($("#stage"))
 mountGroups()
-refreshAll()
+langSwitch($("#langSlot"))
+onLang(() => { refreshAll(); applyDom(); if (state.comp) { summary(); info(state.comp); blueprint(state.comp) } schedule() })
+await setLang(savedLang())
 if (matchMedia("(max-width: 760px)").matches) openSheet(false)
 $("#demoFlag").hidden = !albums().some((a) => a.demo)
 $("#compareBtn").disabled = !state.versions.length
 applyZoom()
-schedule()

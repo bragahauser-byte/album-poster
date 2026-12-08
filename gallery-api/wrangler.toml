@@ -1,0 +1,17 @@
+# Cloudflare Worker + D1, free plan. The database id is filled in by the
+# deploy workflow (.github/workflows/gallery-api.yml); nothing secret here.
+name = "album-poster-gallery"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://bragahauser-byte.github.io,http://127.0.0.1:8766,http://localhost:8766"
+HOURLY_LIMIT = "3"
+DAILY_CAP = "300"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "album-poster-gallery"
+database_id = "DATABASE_ID"
+migrations_dir = "migrations"

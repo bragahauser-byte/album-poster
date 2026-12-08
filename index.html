@@ -1,96 +1,75 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Album Poster — a month of listening, floated on water</title>
-  <meta name="description" content="A generative graphic design tool: type the albums of your month; their covers lend the colours and their music decides the form of a poster of floating ink. Working title, prototype.">
+  <title>Album Poster</title>
+  <meta name="description" content="Album Poster: generative posters from a month of listening." data-i18n-attr="content: meta.description">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0e0e0e">
+  <meta name="album-poster-api" content="">
+  <link rel="icon" href="favicon.svg?v=4" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest?v=4">
   <link rel="preload" href="app/fonts/instrument/InstrumentSans-Variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="landing/landing.css">
 </head>
-<body>
+<body data-title-key="meta.title">
   <section class="open">
     <div class="open-text">
-      <p class="intro"><b>ALBUM POSTER.</b> A MONTH OF LISTENING BECOMES A POSTER OF FLOATING INK. TYPE THE NAME OF AN ALBUM: ITS COVER LENDS THE COLOURS, ITS MUSIC DECIDES THE FORM. COMBINING MUSIC, CODE AND GRAPHIC DESIGN.</p>
-      <p class="by">WORKING TITLE · PROTOTYPE V<span data-algo>0.1.0</span></p>
+      <p class="intro"><b>ALBUM POSTER.</b> <span data-i18n="home.intro"></span></p>
+      <p class="by"><span data-i18n="home.by"></span> · v<span data-algo></span></p>
       <ul class="links">
-        <li><a href="app/" data-editor>→ OPEN THE EDITOR</a></li>
-        <li><a href="#blueprint">→ BLUEPRINT</a></li>
-        <li><a href="#posters">→ SEE THE POSTERS</a></li>
-        <li><a href="https://github.com/bragahauser-byte/album-poster">→ SOURCE</a></li>
+        <li><a href="app/" data-editor data-i18n="home.open"></a></li>
+        <li><a href="#blueprint" data-i18n="home.blueprint"></a></li>
+        <li><a href="#posters" data-i18n="home.posters"></a></li>
+        <li><a href="https://github.com/bragahauser-byte/album-poster" data-i18n="home.source"></a></li>
+        <li class="lang-item" id="langSlot"></li>
       </ul>
     </div>
-    <figure class="open-poster poster" data-family="waves" data-seed="1107">
-      <canvas aria-label="Poster generated live from the three demonstration albums"></canvas>
+    <figure class="open-poster poster" data-demo="d01">
+      <canvas data-i18n-attr="aria-label: home.posterAria"></canvas>
     </figure>
   </section>
 
   <section class="blueprint-section" id="blueprint">
-    <p class="section-label">BLUEPRINT</p>
-    <figure class="bp-figure poster" data-family="auto" data-seed="1107">
-      <canvas aria-label="The demonstration poster"></canvas>
-      <div class="bp-layer" id="blueprintLayer"></div>
-    </figure>
-    <ol class="bp-key">
-      <li><b>EACH CELL IS A DAY</b>THE SHEET IS THE MONTH'S CALENDAR. EVERY LISTENING SESSION DROPS INK IN ITS DAY.</li>
-      <li><b>ALBUM LINES</b>EACH ALBUM COMBS THE WATER FROM ITS OWN SIDE. AGITATED MUSIC COMBS HARD AND OFTEN; JOYFUL LINES RISE, MELANCHOLIC ONES SINK.</li>
-      <li><b>GOAL · GRAVITY FIELD</b>A FAVOURITE TRACK IS A GOAL: A SATURATED CORE AND A FIELD THAT TURNS THE WATER AROUND IT.</li>
-      <li><b>SEAM OR MERGE</b>TWO ALBUMS IN THE SAME WEEK: COVERS THAT CONTRAST CUT A SEAM; COVERS THAT AGREE MELT TOGETHER.</li>
-      <li><b>WAVES</b>EVERY WEEK THE MUSIC VIBRATES THE SURFACE. LONG SONGS MAKE LONG WAVES.</li>
-      <li><b>BRUSH DENSITY = DRAMA</b>THE MORE YOU LISTENED THAT WEEK, THE STRONGER EVERY GESTURE.</li>
-    </ol>
+    <p class="section-label" data-i18n="bp.section"></p>
+    <p class="bp-intro" data-i18n="bp.intro"></p>
+    <!-- vectors only: no picture of the poster, no cover, no image of any kind -->
+    <figure class="bp-figure" id="bpFigure"></figure>
+    <ol class="bp-legend" id="bpLegend"></ol>
   </section>
 
   <section class="gallery" id="posters">
-    <p class="ticker" aria-hidden="true"><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span></p>
-    <div class="grid">
-      <figure class="poster" data-family="waves" data-seed="1107"><canvas aria-label="Waves, seed 1107"></canvas><figcaption><b>#01</b> WAVES · SEED 1107</figcaption></figure>
-      <figure class="poster" data-family="waves" data-seed="2906"><canvas aria-label="Waves, seed 2906"></canvas><figcaption><b>#02</b> WAVES · SEED 2906</figcaption></figure>
-      <figure class="poster" data-family="auto" data-seed="1107"><canvas aria-label="Marbling from the music, seed 1107"></canvas><figcaption><b>#03</b> MARBLING · FROM THE MUSIC · SEED 1107</figcaption></figure>
-      <figure class="poster" data-family="rings" data-seed="1107"><canvas aria-label="Interference / Rings, seed 1107"></canvas><figcaption><b>#04</b> INTERFERENCE / RINGS · SEED 1107</figcaption></figure>
-      <figure class="poster" data-family="cloud" data-seed="1107"><canvas aria-label="Cloud / Diffusion, seed 1107"></canvas><figcaption><b>#05</b> CLOUD / DIFFUSION · SEED 1107</figcaption></figure>
-      <figure class="poster" data-family="flow" data-seed="4411" data-path="diagonal"><canvas aria-label="Flow / Ribbon on the diagonal, seed 4411"></canvas><figcaption><b>#06</b> FLOW / RIBBON · DIAGONAL · SEED 4411</figcaption></figure>
-      <figure class="poster" data-family="rings" data-seed="2906"><canvas aria-label="Interference / Rings, seed 2906"></canvas><figcaption><b>#07</b> INTERFERENCE / RINGS · SEED 2906</figcaption></figure>
-      <figure class="poster" data-family="cloud" data-seed="7350"><canvas aria-label="Cloud / Diffusion, seed 7350"></canvas><figcaption><b>#08</b> CLOUD / DIFFUSION · SEED 7350</figcaption></figure>
+    <p class="ticker" aria-hidden="true"><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span></p>
+
+    <div class="gallery-head">
+      <h2 data-i18n="gallery.published"></h2>
+      <p class="gallery-note" id="publishedState" role="status" aria-live="polite"></p>
     </div>
-    <p class="gallery-note">THE SAME MONTH AND THE SAME THREE (INVENTED) ALBUMS. ONLY THE FORM AND THE SEED CHANGE. SAME DATA, SEED AND VERSION ALWAYS GIVE THE SAME POSTER.</p>
+    <div class="grid" id="publishedGrid"></div>
+    <button class="more" id="publishedMore" hidden data-i18n="gallery.more"></button>
+
+    <div class="gallery-head">
+      <h2 data-i18n="gallery.demos"></h2>
+      <p class="gallery-note" data-i18n="gallery.demosNote"></p>
+    </div>
+    <div class="grid" id="demoGrid"></div>
   </section>
 
   <section class="mapping">
-    <h2>DATA → FORM</h2>
-    <dl>
-      <dt>WAVES · DAY OF THE MONTH</dt><dd>The loop: day 1 at the centre, the last day outside</dd>
-      <dt>WAVES · MINUTES ON A DAY</dt><dd>Busy days open the ribbon into wide sheets; quiet days pinch it into dense moiré</dd>
-      <dt>WAVES · ENERGY · MOOD · SONG LENGTH</dt><dd>Lobes, rise or sag, and folds in depth</dd>
-      <dt>WAVES · COVERS</dt><dd>The ground is the dominant colour of the most listened album; saturation sets how fast the hue moves, contrast the weight of the line</dd>
-      <dt>GENRE</dt><dd>What listeners agree the album is (MusicBrainz tags, Deezer genre): how it moves the water</dd>
-      <dt>ENERGY</dt><dd>Calm to agitated, from the genre, the tempo and the loudness: how hard and how often its lines comb</dd>
-      <dt>MOOD</dt><dd>Melancholic to joyful: lines sink or rise; which colour of the cover leads; how much bare water between rings</dd>
-      <dt>SONG LENGTH</dt><dd>The length of the album's waves</dd>
-      <dt>DAYS YOU LISTENED</dt><dd>The cell each drop falls in</dd>
-      <dt>MINUTES</dt><dd>The size of each drop; how much of the sheet the ink covers</dd>
-      <dt>PLAYS PER TRACK</dt><dd>How many rings a drop carries</dd>
-      <dt>FAVOURITE TRACKS</dt><dd>Goals: the most saturated cores, with a gravity field</dd>
-      <dt>MINUTES IN A WEEK</dt><dd>The strength of that week's waves and strokes</dd>
-      <dt>NUMBER OF TRACKS</dt><dd>The frequency of the album's wave</dd>
-      <dt>ORDER OF PREFERENCE</dt><dd>The first album runs through the centre</dd>
-      <dt>COVER</dt><dd>The palette, read on your device; the cover itself never appears</dd>
-      <dt>TWO COVERS IN ONE WEEK</dt><dd>A seam where they contrast, a merge where they agree</dd>
-      <dt>SEED</dt><dd>A variation of the same month</dd>
-    </dl>
+    <h2 data-i18n="map.title"></h2>
+    <dl id="mapList"></dl>
   </section>
 
   <footer class="end">
-    <a class="end-cta" href="app/">→ MAKE YOUR POSTER</a>
+    <a class="end-cta" href="app/" data-i18n="home.make"></a>
     <div class="end-notes">
-      <p>RUNS IN YOUR BROWSER. ONLY THE NAME YOU SEARCH GOES OUT, TO DEEZER AND MUSICBRAINZ. YOUR NUMBERS STAY ON YOUR DEVICE; COVERS ARE READ FOR THEIR COLOURS AND NEVER KEPT.</p>
-      <p>REFERENCES: WAVES BY GASPARIAN (THE CONTOUR LANGUAGE), GENCUP BY ZEH FERNANDES (THE BLUEPRINT), ALBUM COLORS OF THE YEAR, SUMINAGASHI, MATHEMATICAL MARBLING (LU, JAFFER ET AL., 2012). DATA: DEEZER AND MUSICBRAINZ. NO THIRD-PARTY ARTWORK OR COVER IS SHOWN. TYPE: INSTRUMENT SANS AND INSTRUMENT SERIF (SIL OFL). NON-COMMERCIAL PROJECT.</p>
+      <p data-i18n="home.privacy"></p>
+      <p data-i18n="home.references"></p>
     </div>
   </footer>
 
-  <p class="credit">Created by <a href="https://bragahouser.com.br/" target="_blank" rel="noopener">Gabriel Braga</a></p>
+  <p class="credit"><span data-i18n="credit.by"></span> <a href="https://bragahouser.com.br/" target="_blank" rel="noopener">Gabriel Braga</a></p>
 
   <script type="module" src="landing/landing.js"></script>
 </body>

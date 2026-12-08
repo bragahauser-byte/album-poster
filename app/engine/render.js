@@ -12,6 +12,7 @@
 //    like printed ink.
 import { hexToRgb } from "./palette.js"
 import { hash } from "./rng.js"
+import { makeTr } from "../i18n-core.js"
 
 export const PAPERS = {
   warm: { label: "Warm", hex: "#F2ECE1" },
@@ -122,6 +123,7 @@ function inkFields(comp, ww, wh, makeCanvas, from, to) {
  */
 export async function renderPoster(comp, canvas, opt) {
   if (comp.kind === "waves") return renderWaves(comp, canvas, opt)
+  if (comp.kind === "field") return renderField(comp, canvas, opt)
   const { w: SW, h: SH } = comp.sheet
   const st = comp.settings
   const W = Math.round(opt.width), H = Math.round((opt.width * SH) / SW)
@@ -226,6 +228,81 @@ export async function renderPoster(comp, canvas, opt) {
   return canvas
 }
 
+/** fine seeded grain over the whole print */
+async function grainOver(ctx, W, H, comp, amount, opt, from) {
+  if (amount <= 0) return
+  const img = ctx.getImageData(0, 0, W, H)
+  const d = img.data
+  let rs = hash(`${comp.seed}/${comp.algorithm}/grain`) | 1
+  const amp = 30 * amount
+  for (let j = 0; j < d.length; j += 4) {
+    rs ^= rs << 13; rs ^= rs >>> 17; rs ^= rs << 5
+    const n = ((rs >>> 0) / 4294967296 - 0.5) * amp
+    d[j] += n; d[j + 1] += n; d[j + 2] += n
+    if (opt.onProgress && j % (W * 4 * 512) === 0) {
+      opt.onProgress(from + (1 - from) * (j / d.length))
+      await new Promise((r) => setTimeout(r, 0))
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+}
+
+/**
+ * Field: the ground chosen from the pigments, then every streamline in the
+ * order of the month (earlier events first), mixed optically: multiply on a
+ * light ground, screen on a dark one, so layers that meet mix their colour.
+ */
+async function renderField(comp, canvas, opt) {
+  const { w: SW, h: SH } = comp.sheet
+  const st = comp.settings
+  const f = comp.field
+  const W = Math.round(opt.width), H = Math.round((opt.width * SH) / SW)
+  canvas.width = W
+  canvas.height = H
+  const mm = W / SW
+  const ctx = canvas.getContext("2d")
+  ctx.fillStyle = f.ground
+  ctx.fillRect(0, 0, W, H)
+  const border = Math.max(0, +st.border || 0) * mm
+  ctx.save()
+  if (border > 0) {
+    ctx.beginPath()
+    ctx.rect(border, border, W - 2 * border, H - 2 * border)
+    ctx.clip()
+  }
+  ctx.globalCompositeOperation = f.blend
+  ctx.lineCap = "round"
+  ctx.lineJoin = "round"
+  const min = 0.6 // never thinner than about a device pixel
+  for (let i = 0; i < f.lines.length; i++) {
+    const { pts, colour, width, alpha } = f.lines[i]
+    ctx.beginPath()
+    ctx.moveTo(pts[0] * mm, pts[1] * mm)
+    for (let k = 2; k < pts.length; k += 2) ctx.lineTo(pts[k] * mm, pts[k + 1] * mm)
+    ctx.strokeStyle = colour
+    ctx.globalAlpha = alpha
+    ctx.lineWidth = Math.max(min, width * mm)
+    ctx.stroke()
+    if (opt.onProgress && i % 256 === 0) {
+      opt.onProgress(0.6 * (i / f.lines.length))
+      await new Promise((r) => setTimeout(r, 0))
+    }
+  }
+  ctx.restore()
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = "source-over"
+  if (border > 0) {
+    const paper = (PAPERS[st.paper] ?? PAPERS.warm).hex
+    ctx.fillStyle = paper
+    ctx.fillRect(0, 0, W, border); ctx.fillRect(0, H - border, W, border)
+    ctx.fillRect(0, 0, border, H); ctx.fillRect(W - border, 0, border, H)
+  }
+  await grainOver(ctx, W, H, comp, st.grain * 0.8, opt, 0.6)
+  if (st.text && opt.meta) drawText(ctx, comp, mm, opt.meta)
+  opt.onProgress?.(1)
+  return canvas
+}
+
 /**
  * Waves: the flat ground, the loops as hairlines (outer first, so the inner
  * loops lie on top), then a fine grain over everything, as in a print.
@@ -296,8 +373,16 @@ async function renderWaves(comp, canvas, opt) {
   return canvas
 }
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-const FAMILY_WORD = { waves: "Waves", auto: "Marbling", flow: "Flow", rings: "Interference", cloud: "Diffusion" }
+// English words when no translation is passed (tests, SVG without a page)
+const EN = {
+  "poster.albums": { one: "{n} album", other: "{n} albums" },
+  "poster.tracks": { one: "{n} track", other: "{n} tracks" },
+  "poster.seed": "Seed {seed}",
+  "unit.hm": "{h} h {m} min",
+  "unit.m": "{m} min",
+  "form.field": "Field", "form.waves": "Waves", "form.auto": "Marbling", "form.flow": "Flow", "form.rings": "Interference", "form.cloud": "Diffusion",
+}
+const defaultTr = makeTr("en", EN)
 
 export function hoursAndMinutes(min) {
   const h = Math.floor(min / 60), m = Math.round(min % 60)
@@ -305,14 +390,17 @@ export function hoursAndMinutes(min) {
 }
 
 /** The reading key: set apart, readable at arm's length, never an infographic. */
-export function posterText(comp) {
+export function posterText(comp, tr = defaultTr) {
   const { month, stats, seed, algorithm, settings } = comp
+  const line1 = [tr.t("poster.albums", { n: stats.albums })]
+  if (stats.tracks) line1.push(tr.t("poster.tracks", { n: stats.tracks }))
+  if (stats.minutes) line1.push(tr.duration(stats.minutes))
   return {
-    month: MONTHS[month.month - 1],
+    month: tr.month(month.month),
     year: String(month.year),
     edition: `${month.year}·${String(month.month).padStart(2, "0")}`,
-    line1: `${stats.albums} ${stats.albums === 1 ? "album" : "albums"} · ${stats.tracks} tracks · ${hoursAndMinutes(stats.minutes)}`,
-    line2: `Seed ${seed} · ${FAMILY_WORD[settings.family] ?? ""} · v${algorithm}`,
+    line1: line1.join(" · "),
+    line2: `${tr.t("poster.seed", { seed })} · ${tr.t(`form.${settings.family}`)} · v${algorithm}`,
     albums: month.albums.map((a, i) => `${String(i + 1).padStart(2, "0")}  ${a.title} — ${a.artist}`),
   }
 }
@@ -328,7 +416,14 @@ export const TYPE = {
 }
 
 function drawText(ctx, comp, mm, meta) {
-  const t = posterText(comp)
+  const t = posterText(comp, meta.tr ?? defaultTr)
+  // a poster for the public gallery carries no listening data: no albums, no
+  // counts; and no month unless the author chose to show the period
+  if (meta.publish) {
+    t.albums = []
+    t.line1 = ""
+    if (!meta.period) t.month = t.year = t.edition = ""
+  }
   const T = TYPE
   const m = T.margin * mm
   const W = comp.sheet.w * mm, H = comp.sheet.h * mm
@@ -364,10 +459,16 @@ function drawText(ctx, comp, mm, meta) {
 export function posterSvg(comp, meta) {
   const { w, h } = comp.sheet
   const paper = (PAPERS[comp.settings.paper] ?? PAPERS.warm).hex
-  const t = posterText(comp)
+  const t = posterText(comp, meta.tr ?? defaultTr)
   const f = (v) => v.toFixed(2)
-  const ground = comp.kind === "waves" ? comp.waves.ground : paper
-  const paths = comp.kind === "waves"
+  const ground = comp.kind === "waves" ? comp.waves.ground : comp.kind === "field" ? comp.field.ground : paper
+  const paths = comp.kind === "field"
+    ? `<g style="mix-blend-mode:${comp.field.blend}" fill="none" stroke-linecap="round" stroke-linejoin="round">\n` + comp.field.lines.map(({ pts, colour, width, alpha }) => {
+        let d = `M${f(pts[0])} ${f(pts[1])}`
+        for (let i = 2; i < pts.length; i += 2) d += `L${f(pts[i])} ${f(pts[i + 1])}`
+        return `<path d="${d}" stroke="${colour}" stroke-width="${f(width)}" stroke-opacity="${alpha.toFixed(2)}"/>`
+      }).join("\n") + "\n</g>"
+    : comp.kind === "waves"
     ? comp.waves.rings.slice().reverse().map(({ pts, colour }) => {
         let d = `M${f(pts[0])} ${f(pts[1])}`
         for (let i = 2; i < pts.length; i += 2) d += `L${f(pts[i])} ${f(pts[i + 1])}`
@@ -412,7 +513,7 @@ ${text}
  * The blueprint: how the data built this poster, drawn as thin white lines
  * over it (after the GenCup diagram). SVG in poster millimetres.
  */
-export function blueprintSvg(comp, { labels = false } = {}) {
+export function blueprintSvg(comp, { labels = false, t = (k, v) => (k === "bp.week" ? `WEEK ${v.n}` : "DAY 1") } = {}) {
   const { w, h } = comp.sheet
   const bp = comp.blueprint
   const f = (v) => (+v).toFixed(1)
@@ -435,11 +536,11 @@ export function blueprintSvg(comp, { labels = false } = {}) {
       let d = `M${f(p[0])} ${f(p[1])}`
       for (let i = 2; i < p.length; i += 2) d += `L${f(p[i])} ${f(p[i + 1])}`
       out.push(`<path d="${d}Z" class="bp-line"/>`)
-      out.push(`<text x="${f(p[0] + 2)}" y="${f(p[1] - 1.5)}" class="bp-day">WEEK ${wk.week}</text>`)
+      out.push(`<text x="${f(p[0] + 2)}" y="${f(p[1] - 1.5)}" class="bp-day">${t("bp.week", { n: wk.week })}</text>`)
     }
     const [cx, cy] = bp.contours.centre
     out.push(`<g class="bp-drop"><line x1="${f(cx - 2)}" y1="${f(cy)}" x2="${f(cx + 2)}" y2="${f(cy)}"/><line x1="${f(cx)}" y1="${f(cy - 2)}" x2="${f(cx)}" y2="${f(cy + 2)}"/></g>`)
-    out.push(`<text x="${f(cx + 3)}" y="${f(cy - 3)}" class="bp-day">DAY 1</text>`)
+    out.push(`<text x="${f(cx + 3)}" y="${f(cy - 3)}" class="bp-day">${t("bp.day1")}</text>`)
   }
   // album lines: dashed strokes in the direction each album combs
   for (const a of bp.albums) {

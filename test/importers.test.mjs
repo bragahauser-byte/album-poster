@@ -28,6 +28,7 @@ test("the Spotify history: one month, grouped by album, plays from 30 s", () => 
   assert.equal(a.plays, 3)
   assert.equal(a.minutes, +((200000 + 180000 + 190000 + 12000) / 60000).toFixed(1), "every millisecond counts as time")
   assert.deepEqual(a.days, [3, 4])
+  assert.deepEqual(a.dayMinutes, { 3: +((200000 + 180000) / 60000).toFixed(1), 4: +((190000 + 12000) / 60000).toFixed(1) })
   assert.deepEqual(a.favorites, [{ title: "One", plays: 3, confidence: "derived" }])
   assert.equal(imp.playCounts.total, 4)
   assert.deepEqual(imp.genres, [], "the export has no genres; none are invented")
@@ -45,7 +46,7 @@ test("the yearly export has no album: albums are reported missing, not guessed",
   const imp = monthFromHistory(streams, { year: 2026, month: 11, timeZone: "UTC" })
   assert.equal(imp.albums.length, 0)
   assert.equal(imp.tracks.length, 1)
-  assert.ok(imp.notes.some((n) => /no album/.test(n)))
+  assert.ok(imp.notes.some((n) => n.code === "noAlbum"))
 })
 
 test("a file that is not a history is refused", () => {

@@ -3,7 +3,9 @@ import { test } from "node:test"
 import { compose } from "../app/engine/compose.js"
 import { coverMetrics } from "../app/engine/waves.js"
 import { posterSvg } from "../app/engine/render.js"
-import { DEMO_RECIPE } from "../app/demo-data.js"
+import { DEMO_RECIPE as DEMO } from "../app/demo-data.js"
+// Waves is now an alternative form; the default is Field (test/field.test.mjs)
+const DEMO_RECIPE = { ...DEMO, settings: { family: "waves" } }
 
 const clone = (o) => structuredClone(o)
 const shape = (c) => c.waves.rings.map((r) => r.colour + Array.from(r.pts, (v) => v.toFixed(4)).join(",")).join("|")
@@ -13,7 +15,7 @@ const radius = (r, c) => {
   return s / (r.pts.length / 2)
 }
 
-test("Waves is the default form, and is deterministic", () => {
+test("Waves is deterministic", () => {
   const a = compose(clone(DEMO_RECIPE))
   assert.equal(a.kind, "waves")
   assert.equal(shape(a), shape(compose(clone(DEMO_RECIPE))))

@@ -127,18 +127,18 @@ async function trackFacts(tracks) {
 
 /**
  * Everything the poster can know about an album, from its Deezer id.
- * @param {(stage:string)=>void} onStage  progress words for the interface
+ * @param {(stage:string)=>void} onStage  progress codes for the interface (album, cover, tags)
  */
 export async function readAlbum(id, onStage = () => {}) {
-  onStage("Reading the album")
+  onStage("album")
   const a = await jsonp(`${DEEZER}/album/${id}`)
   const tracks = a.tracks?.data ?? []
   const seconds = tracks.reduce((s, t) => s + (t.duration || 0), 0) || a.duration || 0
   const title = clean(a.title), artist = a.artist?.name ?? ""
-  onStage("Reading the cover's colours")
+  onStage("cover")
   const [palette, tags, facts] = await Promise.all([
     coverPalette(a.cover_medium).catch(() => []),
-    (onStage("Reading what listeners say"), mbTags(title, artist)),
+    (onStage("tags"), mbTags(title, artist)),
     trackFacts(tracks),
   ])
   const genres = (a.genres?.data ?? []).map((g) => g.name)

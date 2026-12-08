@@ -1,7 +1,8 @@
 name: Test and publish to GitHub Pages
 
 # Every valid update of main: run the engine tests, then publish the
-# entrance page (index.html, landing/) and the editor (app/) as they are.
+# entrance page (index.html, landing/), the editor (app/) and the
+# translations (locales/) as they are.
 # No build step: the site is plain HTML, CSS and JavaScript modules.
 on:
   push:
@@ -33,9 +34,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Assemble the site
+        env:
+          # address of the gallery API (repository variable, not a secret);
+          # empty until the gallery is set up: the site then shows demos only
+          GALLERY_API_URL: ${{ vars.GALLERY_API_URL }}
         run: |
           mkdir -p _site
-          cp -r index.html landing app _site/
+          cp -r index.html landing app locales favicon.svg manifest.webmanifest _site/
+          if [[ "$GALLERY_API_URL" =~ ^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._/-]*)?$ ]]; then
+            sed -i "s#<meta name=\"album-poster-api\" content=\"\">#<meta name=\"album-poster-api\" content=\"$GALLERY_API_URL\">#" _site/index.html _site/app/index.html
+          fi
+          grep -h 'album-poster-api' _site/index.html _site/app/index.html
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

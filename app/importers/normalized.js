@@ -12,7 +12,7 @@
 //   genres:  [{ name, share }],     // share 0–1, or null when the source only lists them
 //   source:  { kind, label, files? },
 //   confidence: "exact" | "derived" | "manual",
-//   notes: [string]                 // what is missing or assumed, for the interface
+//   notes: [{code, …}]              // what is missing or assumed; the interface words each code
 // }
 //
 // confidence:
@@ -45,6 +45,7 @@ export function toRecipeAlbums(imp, { uid = () => "i" + Math.random().toString(3
     minutes: a.minutes != null ? Math.round(a.minutes) : null,
     plays: a.plays ?? null,
     days: a.days ?? [],
+    dayMinutes: a.dayMinutes ?? {},
     favorites: a.favorites ?? [],
     palette: [],
     imported: { source: imp.source.kind, confidence: a.confidence ?? imp.confidence },

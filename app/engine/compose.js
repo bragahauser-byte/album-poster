@@ -27,8 +27,9 @@ import { Surface } from "./marble.js"
 import { hash, stream } from "./rng.js"
 import { describe, hexToRgb, oklabToRgb, rgbToHex, rgbToOklab, saturate } from "./palette.js"
 import { composeWaves } from "./waves.js"
+import { composeField } from "./field.js"
 
-export const ALGORITHM = "0.3.0"
+export const ALGORITHM = "0.4.0"
 
 /** Sheet in millimetres. Geometry is always computed on A3; larger A-series
  *  sizes have the same proportion and are scaled at export. */
@@ -37,6 +38,7 @@ export const SHEET = { w: 297, h: 420 }
 /** How much of each gesture the water gets. "auto" lets each album's music
  *  choose (comb for agitated, rings for rhythmic, breath for calm music). */
 export const FAMILIES = {
+  field: { label: "Field" },
   waves: { label: "Waves / Contours" },
   auto: { label: "Marbling · from the music" },
   flow: { label: "Flow / Ribbon", tine: 1, wave: 0.5, vortex: 0.15, rings: 1.2, clear: 0.35, bleed: 0.45, spread: 0.7 },
@@ -53,7 +55,7 @@ export const PATHS = {
 }
 
 export const DEFAULT_SETTINGS = {
-  family: "waves",
+  family: "field",
   flow: 0.6, // comb strokes (album lines)
   vibration: 0.5, // waves from the music
   turbulence: 0.35, // breaths
@@ -202,6 +204,37 @@ export function buildSessions(m, seed) {
   return sessions
 }
 
+function fieldComposition(recipe, settings, seed) {
+  const f = composeField(recipe, settings, seed, ALGORITHM, SHEET)
+  const L = f.listening
+  const m = normalize(recipe)
+  return {
+    algorithm: ALGORITHM,
+    kind: "field",
+    seed,
+    settings,
+    sheet: SHEET,
+    surface: new Surface(SHEET.w, SHEET.h, 1.6),
+    field: f,
+    log: [{ op: "field", lines: f.lines.length, events: f.events.length, attractors: f.attractors.length, turbulence: f.turbulence.T, ground: f.ground }],
+    month: m,
+    blueprint: { grid: null, albums: [], drops: [], goals: [], seams: [], waves: [], field: f },
+    look: { bleed: 0, text: f.textOnGround },
+    stats: {
+      albums: L.albums.length,
+      tracks: m.albums.reduce((t, a) => t + (a.tracks || 0), 0),
+      favorites: L.albums.reduce((t, a) => t + a.favorites.length, 0),
+      minutes: L.unit === "minutes" ? L.albums.reduce((t, a) => t + a.volume, 0) : null,
+      unit: L.unit,
+      events: f.events.length,
+      turbulence: f.turbulence.T,
+      estimated: [],
+      notices: L.notices,
+    },
+    palette: f.palette,
+  }
+}
+
 function wavesComposition(recipe, settings, seed, m, sessions) {
   const wv = composeWaves(m, sessions, settings, seed, ALGORITHM, SHEET)
   const totalMinutes = m.albums.reduce((s, a) => s + a.minutes, 0)
@@ -235,10 +268,11 @@ function wavesComposition(recipe, settings, seed, m, sessions) {
  */
 export function compose(recipe) {
   const settings = { ...DEFAULT_SETTINGS, ...recipe.settings }
-  if (!FAMILIES[settings.family]) settings.family = "waves"
+  if (!FAMILIES[settings.family]) settings.family = "field"
   if (!PATHS[settings.path]) settings.path = "calendar"
   const famOf = (a) => FAMILIES[settings.family === "auto" ? GESTURE_FAMILY[a.gesture] : settings.family]
   const seed = String(recipe.seed)
+  if (settings.family === "field") return fieldComposition(recipe, settings, seed)
   const sheet = SHEET
   const W = sheet.w, H = sheet.h
   const m = normalize(recipe)

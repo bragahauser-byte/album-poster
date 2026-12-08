@@ -38,6 +38,7 @@ Regras que valem para todos:
 |---|---|
 | `ts` (fim da reprodução, UTC) | dia do mês, **no fuso do aparelho**, para que uma sessão de madrugada fique no dia em que aconteceu; filtro de mês e ano |
 | `ms_played` | tempo de escuta: todo milissegundo conta |
+| `ms_played` somado por dia | `dayMinutes`: minutos exatos de cada dia, usados pela intensidade dos eventos no Field |
 | `ms_played ≥ 30 s` | conta como uma reprodução |
 | `master_metadata_album_album_name` + `master_metadata_album_artist_name` | agrupamento por álbum |
 | faixa sem nome (podcast) | ignorada |
@@ -46,6 +47,19 @@ Regras que valem para todos:
 **É o histórico completo do mês.** Não confundir com "top tracks" da Spotify, que é uma afinidade calculada sobre ~4 semanas, ~6 meses ou ~1 ano, e não uma contagem.
 
 **Gênero:** o arquivo não tem gênero. Ele vem da leitura do álbum (MusicBrainz e Deezer), quando a pessoa pede.
+
+**Base para usar o arquivo pessoal** (leitura de 08/12/2026, não é parecer jurídico):
+
+- a Privacy Policy da Spotify (seção 2) reconhece o direito de portabilidade: "Request a copy of your personal data in electronic format", pela ferramenta "Download your data";
+- os Developer Terms e a Developer Policy valem para quem usa a Spotify Platform (API, SDK). Ler um arquivo que a pessoa baixou e trouxe não usa a plataforma;
+- mas o arquivo **não está automaticamente livre de restrições**. Os Terms of Use (seção 3) dão permissão "limited, non-exclusive, revocable" para uso pessoal e não comercial, e proíbem redistribuir o Conteúdo da Spotify.
+
+Por isso o projeto:
+
+- lê o arquivo só no aparelho, para a própria pessoa;
+- não guarda nem envia o histórico;
+- não exibe capas;
+- na galeria pública, publica apenas a imagem gerada e o nome escolhido. O pôster publicado não leva lista de álbuns nem números de escuta.
 
 ## Spotify Pie (captura de tela)
 
@@ -90,18 +104,28 @@ A Policy e os Terms (versão 11) valem para desenvolvedores existentes a partir 
 
 Conclusão: **nenhum escopo OAuth é pedido, nenhum Client ID é usado.** O histórico vem do arquivo que a própria pessoa baixa da Spotify (dados pessoais dela, pelo direito de acesso), lido só no aparelho, sem passar pela plataforma de desenvolvedores. Se a Spotify vier a permitir esse uso por escrito, a integração entra como `app/importers/spotify/api.js` com os mesmos dois escopos acima, e só eles.
 
-## Apple Music: por que não foi implementada
+## Apple Music: por que não há conexão
 
 Fontes: documentação da Apple Music API, lida pelos dados JSON das páginas em 08/12/2026:
 
 - `get-v1-me-recent-played-tracks`
+- Replay: `GET /v1/me/music-summaries`, e o índice da API (grupo `history`)
 - `user-authentication-for-musickit`
 - `generating-developer-tokens`
 
-- **Faixas tocadas recentemente:** no máximo **30** por página e sem a data de cada reprodução. Não dá para montar um mês passado.
-- **Autenticação:**
-  - toda requisição precisa de um developer token assinado, e gerá-lo exige ser membro do Apple Developer Program;
-  - dados do assinante exigem também o Music User Token, que o MusicKit on the Web obtém com o login da pessoa.
-- **Replay:** não encontrei o Apple Music Replay (retrospectiva anual) exposto em nenhuma página da API lida. Não prometemos histórico mensal da Apple Music.
+Cada tipo de dado da Apple é uma coisa diferente:
 
-Se o projeto entrar no Apple Developer Program, dá para fazer `app/importers/apple-music/recent.js` com MusicKit JS. Ele traria as últimas faixas com `confidence: "derived"` e período aproximado, sem dias, e avisaria disso na interface.
+| Dado | O que a API dá | Serve para um mês? |
+|---|---|---|
+| **Replay** (`GET /v1/me/music-summaries`) | top artistas, álbuns e músicas do **ano**, só com `filter[year]=latest` | **não**: é anual |
+| **Tocadas recentemente** (`/v1/me/recent/played/tracks`) | no máximo 30 por página, **sem a data** de cada reprodução | **não**: não dá para saber em que dia tocou |
+| **Histórico** (grupo `history`) | músicas e estações tocadas recentemente | **não**: mesma limitação, sem datas por reprodução |
+| **Catálogo** | álbuns, artistas, capas | não é escuta; a busca por Deezer e MusicBrainz já cobre |
+
+**Custo e tokens:**
+
+- toda requisição exige um developer token assinado, e isso exige o Apple Developer Program (US$ 99 por ano);
+- dados do assinante exigem também o Music User Token, obtido pelo MusicKit com o login da pessoa;
+- o projeto não paga planos, então não há conexão.
+
+**Decisão:** o caminho "Conectar Apple Music" aparece no editor como **indisponível**, com o motivo, e encaminha para a entrada manual. Não prometemos dados mensais que a API não oferece, não fazemos scraping e não simulamos uma API que não existe.
