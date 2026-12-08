@@ -2,7 +2,9 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { compose, normalize } from "../app/engine/compose.js"
 import { extractPalette, hexToRgb, oklabToRgb, rgbToHex, rgbToOklab } from "../app/engine/palette.js"
-import { DEMO_RECIPE } from "../app/demo-data.js"
+import { DEMO_RECIPE as DEMO } from "../app/demo-data.js"
+// these tests are about the marbling engine; the default form is now Waves (test/waves.test.mjs)
+const DEMO_RECIPE = { ...DEMO, settings: { family: "auto" } }
 
 const clone = (o) => structuredClone(o)
 const geometry = (r) => r.surface.inks.map((k) => k.color + (k.clear ? "c" : "") + k.pts.map((v) => v.toFixed(6)).join(",")).join("|")
@@ -58,7 +60,7 @@ test("three families are behaviours of one engine", () => {
 })
 
 test("missing optional data is estimated, reported, and still makes a poster", () => {
-  const r = compose({ seed: 1, data: { year: 2026, month: 2, albums: [{ title: "Only One", artist: "Someone" }] }, settings: {} })
+  const r = compose({ seed: 1, data: { year: 2026, month: 2, albums: [{ title: "Only One", artist: "Someone" }] }, settings: { family: "auto" } })
   assert.ok(r.surface.inks.length > 0)
   assert.deepEqual(r.stats.estimated, ["Only One: faixas", "Only One: reproduções", "Only One: minutos", "Only One: paleta"])
   assert.equal(normalize({ data: { year: 2026, month: 2, albums: [] } }).daysInMonth, 28)

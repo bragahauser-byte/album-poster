@@ -2,15 +2,17 @@
    Dark from end to end. The opening after gencup.art: a black column of
    upper-case text beside the poster. The blueprint after GenCup's diagram.
    The posters after GenCup's archive: black, three columns, a number under
-   each. One typeface, PP Neue Montreal. */
-@font-face { font-family: "PP Neue Montreal"; src: url("../app/fonts/PPNeueMontreal-Book.otf") format("opentype"); font-weight: 300 400; font-display: swap; }
-@font-face { font-family: "PP Neue Montreal"; src: url("../app/fonts/PPNeueMontreal-Medium.otf") format("opentype"); font-weight: 500 700; font-display: swap; }
+   each. Instrument Sans for text, Instrument Serif for the large titles. */
+@font-face { font-family: "Instrument Sans"; src: url("../app/fonts/instrument/InstrumentSans-Variable.ttf") format("truetype"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("../app/fonts/instrument/InstrumentSerif-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("../app/fonts/instrument/InstrumentSerif-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
 
 :root {
   --black: #0e0e0e;
   --grey: #161616;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --font: "PP Neue Montreal", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font: "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --m: 20px;
 }
 * { box-sizing: border-box; }
@@ -90,3 +92,9 @@ b { font-weight: 500; }
   .gallery figcaption { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+
+/* credit */
+.credit { margin: 0; padding: 24px var(--m) 32px; font-size: 12px; letter-spacing: 0.04em; color: #7a7a7a; }
+.credit a { color: #b8b8b8; text-decoration: none; text-underline-offset: 3px; transition: color 0.2s; }
+.credit a:hover, .credit a:focus-visible { color: #f2f2f2; text-decoration: underline; }
+.credit a:active { opacity: 0.7; }

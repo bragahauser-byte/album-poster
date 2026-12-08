@@ -8,6 +8,9 @@ import { readAlbum, searchAlbums } from "./lookup.js"
 import { extractPalette } from "./engine/palette.js"
 import { DEMO_RECIPE } from "./demo-data.js"
 import { dots } from "./dots.js"
+import { monthFromHistory, monthsIn, readExport } from "./importers/spotify/extended-history.js"
+import { parsePieText } from "./importers/spotify-pie/screenshot.js"
+import { toRecipeAlbums } from "./importers/normalized.js"
 
 const $ = (s, r = document) => r.querySelector(s)
 const h = (tag, attrs = {}, ...kids) => {
@@ -24,7 +27,7 @@ const h = (tag, attrs = {}, ...kids) => {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const STORE = "album-poster/recipe/v1"
 const VERSIONS = "album-poster/versions/v1"
-const FONT = { display: '"PP Neue Montreal"', text: '"PP Neue Montreal"', displayFamily: "PP Neue Montreal", textFamily: "PP Neue Montreal" }
+const FONT = { display: '"Instrument Serif"', text: '"Instrument Sans"', displayFamily: "Instrument Serif", textFamily: "Instrument Sans" }
 
 // ── state ────────────────────────────────────────────────────────────────────
 function load() {
@@ -57,6 +60,7 @@ const save = () => localStorage.setItem(STORE, JSON.stringify(state.recipe))
 // after that is optional and starts closed.
 const GROUPS = [
   { id: "albums", title: "Albums", build: buildAlbums },
+  { id: "import", title: "Import", build: buildImport, closed: true },
   { id: "period", title: "Month", build: buildPeriod, closed: true },
   { id: "flow", title: "Form", build: buildFlow, closed: true },
   { id: "color", title: "Colour & Paper", build: buildColor, closed: true },
@@ -185,6 +189,118 @@ function buildPeriod() {
   ]
 }
 
+// 02 — import: the person's own Spotify history (JSON), or a Spotify Pie
+// screenshot read with their help. Read on this device; nothing is uploaded.
+// See docs/IMPORTERS.md.
+const imp = { streams: null, files: [], skipped: 0, month: null, pick: new Set(), error: "", pie: null, pieImage: null }
+const keyOf = (a) => `${a.title}␟${a.artist}`.toLowerCase()
+function importedMonth() {
+  if (!imp.streams || !imp.month) return null
+  return monthFromHistory(imp.streams, { ...imp.month, files: imp.files })
+}
+async function readHistoryFiles(files) {
+  imp.error = ""
+  try {
+    const arrays = await Promise.all([...files].map(async (f) => JSON.parse(await f.text())))
+    const { streams, skipped } = readExport(arrays)
+    if (!streams.length) throw new Error("No music streams were found in these files.")
+    imp.streams = streams
+    imp.skipped = skipped
+    imp.files = [...files].map((f) => f.name)
+    const months = monthsIn(streams)
+    const d = state.recipe.data
+    imp.month = months.find((m) => m.year === d.year && m.month === d.month) ?? months[0]
+    imp.pick = new Set(importedMonth().albums.slice(0, 8).map(keyOf))
+  } catch (e) {
+    imp.streams = null
+    imp.error = e instanceof SyntaxError ? "This file is not JSON. Choose the Streaming_History_Audio_*.json files from your Spotify data." : String(e.message ?? e)
+  }
+  refresh("import")
+}
+function useImported(month) {
+  const chosen = { ...month, albums: month.albums.filter((a) => imp.pick.has(keyOf(a))) }
+  if (!chosen.albums.length) return
+  const d = state.recipe.data
+  if (albums().every((a) => a.demo) || d.year !== month.period.year || d.month !== month.period.month) d.albums = []
+  d.year = month.period.year
+  d.month = month.period.month
+  for (const a of toRecipeAlbums(chosen, { uid })) {
+    const same = albums().find((x) => keyOf(x) === keyOf(a))
+    if (same) Object.assign(same, { minutes: a.minutes, plays: a.plays, days: a.days, favorites: a.favorites, imported: a.imported })
+    else albums().push(a)
+  }
+  changed("albums", "period", "import", "color")
+  showTab("albums")
+}
+async function readCovers(btn) {
+  const todo = albums().filter((a) => a.imported && !a.palette?.length && !a.failed)
+  for (const [i, a] of todo.entries()) {
+    btn.textContent = `Reading ${i + 1} of ${todo.length}…`
+    try {
+      const found = await searchAlbums(`${a.artist} ${a.title}`)
+      const norm = (x) => x.toLowerCase().replace(/\s*[([].*?[)\]]\s*/g, "").trim()
+      const hit = found.find((r) => norm(r.title) === norm(a.title)) ?? found.find((r) => norm(r.title).startsWith(norm(a.title)))
+      if (!hit) { a.failed = true; continue }
+      const read = await readAlbum(hit.id)
+      // the listening stays the history's; the album lends colours and its reading
+      for (const k of ["year", "tracks", "albumMinutes", "genres", "tags", "tempo", "loudness", "length", "character", "palette", "source"]) if (read[k] != null) a[k] = read[k]
+    } catch { a.failed = true }
+    changed("albums", "color")
+  }
+  refresh("import")
+}
+function buildImport() {
+  const month = importedMonth()
+  const fileInput = h("input", { type: "file", accept: "application/json,.json", multiple: true, on: { change: (e) => e.target.files.length && readHistoryFiles(e.target.files) } })
+  const parts = [
+    h("div", { class: "field" },
+      h("span", { class: "label-row" }, "Spotify listening history"),
+      h("p", { class: "note" }, "On spotify.com: Account → Privacy → download your data → ", h("strong", {}, "Extended streaming history"), ". Choose the Streaming_History_Audio files here. They are read on this device and never uploaded."),
+      h("label", { class: "btn wide file" }, imp.streams ? `${imp.files.length} file${imp.files.length > 1 ? "s" : ""} read · choose others` : "Choose JSON files", fileInput),
+      imp.error && h("p", { class: "note warn", role: "alert" }, imp.error)),
+  ]
+  if (month) {
+    const months = monthsIn(imp.streams)
+    parts.push(
+      h("label", { class: "field" }, h("span", {}, "Month"),
+        h("select", { on: { change: (e) => { const [y, m] = e.target.value.split("-").map(Number); imp.month = { year: y, month: m }; imp.pick = new Set(importedMonth().albums.slice(0, 8).map(keyOf)); refresh("import") } } },
+          months.map((m) => h("option", { value: `${m.year}-${m.month}`, selected: m.year === imp.month.year && m.month === imp.month.month }, `${MONTHS[m.month - 1]} ${m.year} · ${hoursAndMinutes(m.minutes)}`)))),
+      h("p", { class: "note" }, `${month.albums.length} albums · ${month.playCounts.total} plays (30 s or more) · ${hoursAndMinutes(month.listeningDuration.minutes)} · the whole month, not "top tracks".`),
+      h("div", { class: "import-list", role: "group", "aria-label": "Albums of the month" },
+        month.albums.slice(0, 40).map((a) => {
+          const k = keyOf(a)
+          return h("label", { class: "import-row" },
+            h("input", { type: "checkbox", checked: imp.pick.has(k), on: { change: (e) => { e.target.checked ? imp.pick.add(k) : imp.pick.delete(k); refresh("import") } } }),
+            h("span", { class: "import-main" }, h("b", {}, a.title), h("small", {}, `${a.artist} · ${a.plays} plays · ${hoursAndMinutes(a.minutes)} · ${a.days.length} days${a.favorites.length ? ` · ♥ ${a.favorites.map((f) => f.title).join(", ")}` : ""}`)))
+        })),
+      ...month.notes.map((n) => h("p", { class: "note" }, n)),
+      h("button", { class: "btn primary wide", disabled: !imp.pick.size, on: { click: () => useImported(month) } }, `Use ${imp.pick.size} album${imp.pick.size === 1 ? "" : "s"} for ${MONTHS[month.period.month - 1]} ${month.period.year}`),
+    )
+  }
+  if (albums().some((a) => a.imported && !a.palette?.length && !a.failed)) {
+    const b = h("button", { class: "btn wide", on: { click: () => readCovers(b) } }, "Read covers and music")
+    parts.push(b, h("p", { class: "note" }, "Sends each imported album's title and artist to Deezer and MusicBrainz, to borrow the cover's colours and the music's reading. Your listening numbers stay here."))
+  }
+  // Spotify Pie: a screenshot, read with your help
+  const pieText = h("textarea", { rows: 6, placeholder: "Paste the text of the screenshot here, or type it:\nTop genres\nindie pop 32%\n…\nTop artists\n…", "aria-label": "Text of the Spotify Pie screenshot" })
+  if (imp.pie?.text) pieText.value = imp.pie.text
+  parts.push(
+    h("details", { class: "advanced", open: Boolean(imp.pieImage || imp.pie) }, h("summary", {}, "Spotify Pie screenshot"),
+      h("div", {},
+        h("p", { class: "note" }, "Spotify Pie has no export. Open the screenshot, copy its text with your system (Live Text on iPhone and Mac, Text Extractor on Windows, Google Lens on Android) and paste it below. Review every line: nothing is read without you."),
+        h("label", { class: "btn small ghost file" }, "Show a screenshot", h("input", { type: "file", accept: "image/*", on: { change: (e) => { const f = e.target.files[0]; if (!f) return; if (imp.pieImage) URL.revokeObjectURL(imp.pieImage); imp.pieImage = URL.createObjectURL(f); refresh("import") } } })),
+        imp.pieImage && h("img", { class: "pie-shot", src: imp.pieImage, alt: "Your Spotify Pie screenshot (shown only here)" }),
+        pieText,
+        h("button", { class: "btn small", on: { click: () => { imp.pie = { text: pieText.value, data: parsePieText(pieText.value, state.recipe.data) }; refresh("import") } } }, "Read the text"),
+        imp.pie?.data && h("div", { class: "pie-review" },
+          imp.pie.data.genres.length ? h("p", { class: "note" }, h("strong", {}, "Genres: "), imp.pie.data.genres.map((g) => g.name + (g.share != null ? ` ${Math.round(g.share * 100)}%` : "")).join(" · ")) : null,
+          imp.pie.data.artists.length ? h("div", { class: "field" }, h("span", {}, "Artists: search their albums"),
+            h("div", { class: "tags" }, imp.pie.data.artists.map((a) => h("button", { class: "chip", type: "button", on: { click: () => { showTab("albums"); searchInput.value = a.name; searchInput.dispatchEvent(new Event("input")); searchInput.focus() } } }, a.name)))) : null,
+          ...imp.pie.data.notes.map((n) => h("p", { class: "note" }, n)))))
+  )
+  return parts
+}
+
 // 01 — albums: find by name, then everything else is optional
 const searchInput = h("input", { type: "search", placeholder: "Album or artist", "aria-label": "Search an album or artist", autocomplete: "off", spellcheck: "false" })
 const searchResults = h("div", { class: "results", role: "listbox", "aria-label": "Albums found" })
@@ -255,6 +371,7 @@ function buildAlbumList() {
     const reading = a.loading ? a.loading + "…"
       : a.failed ? "Could not read it: the colours and the reading are estimated."
       : ch ? [ch.genre, ...describeCharacter({ energy: a.energy ?? ch.energy, valence: a.valence ?? ch.valence, length: a.length ?? ch.length })].filter(Boolean).join(" · ")
+      : a.imported ? `From your Spotify history: ${a.plays ?? "?"} plays · ${hoursAndMinutes(a.minutes ?? 0)} · ${a.days?.length ?? 0} days. Colours not read yet (Import → Read covers).`
       : "Not read yet: add it by search, or set it by hand."
     const card = h("div", {
       class: "album" + (a.loading ? " loading" : ""), "aria-current": String(sel), draggable: "true",
@@ -413,12 +530,14 @@ function buildColor() {
 
 // 05 — flow
 const GLYPH = {
+  waves: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1"><ellipse cx="15" cy="15" rx="12" ry="8" transform="rotate(-18 15 15)"/><ellipse cx="15" cy="15" rx="10" ry="6.4" transform="rotate(-8 15 15)"/><ellipse cx="15" cy="15" rx="8" ry="5" transform="rotate(4 15 15)"/><ellipse cx="15" cy="15" rx="6" ry="3.6" transform="rotate(16 15 15)"/></svg>',
   auto: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 10c5-4 8 4 13 0" /><circle cx="22" cy="10" r="4" opacity=".75"/><path d="M5 22c3-3 6-3 9 0s6 3 9 0" opacity=".55"/></svg>',
   flow: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 22c6-10 10 2 16-8s8-6 8-6"/><path d="M3 15c6-9 10 3 16-6" opacity=".55"/></svg>',
   rings: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="13" cy="15" r="3"/><circle cx="13" cy="15" r="7" opacity=".75"/><circle cx="17" cy="15" r="11" opacity=".45"/></svg>',
   cloud: '<svg viewBox="0 0 30 30"><defs><radialGradient id="g"><stop offset="0" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="16" r="10" fill="url(#g)"/><circle cx="19" cy="12" r="8" fill="url(#g)" opacity=".7"/></svg>',
 }
 const BLURB = {
+  waves: "One ribbon of hairline loops, read from the centre out: day 1 inside, the last day outside. The music bends it, the covers colour it.",
   auto: "Each album moves the water its own way: agitated music combs, rhythmic music vibrates, calm music breathes.",
   flow: "Combed along the month: long ribbons that cross.",
   rings: "Drops and vibration: rings that interfere.",
@@ -748,6 +867,34 @@ $("#compareBtn").onclick = () => setCompare(state.compare == null ? state.versio
 $("#quickExport").onclick = () => exportPng(3508, "A3-300dpi")
 $("#sheetHandle").onclick = () => openSheet(!$("#panel").classList.contains("open"))
 new ResizeObserver(() => { applyZoom(); schedule() }).observe(scroller)
+
+// ── back to home ────────────────────────────────────────────────────────────
+// The recipe is saved on every change, so leaving never loses the poster. The
+// dialog only says so, and lets the person drop the draft. Coming from the
+// home page, going back returns to the same place on it (history.back).
+function goHome() {
+  const ref = document.referrer && new URL(document.referrer)
+  const home = new URL("../", location.href)
+  if (ref && ref.origin === location.origin && ref.pathname === home.pathname && history.length > 1) history.back()
+  else location.assign(home.href)
+}
+for (const a of document.querySelectorAll("[data-home]")) {
+  a.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    e.preventDefault()
+    if (localStorage.getItem(STORE) == null) return goHome()
+    const dlg = $("#leaveDlg")
+    dlg.returnValue = ""
+    dlg.showModal()
+  })
+}
+$("#leaveDlg").addEventListener("close", () => {
+  const v = $("#leaveDlg").returnValue
+  if (v === "keep") { save(); goHome() }
+  else if (v === "discard") { localStorage.removeItem(STORE); goHome() }
+})
+// the device's back button and closing the tab: the draft is already kept
+addEventListener("pagehide", () => { if (localStorage.getItem(STORE) != null) save() })
 
 // ── start ────────────────────────────────────────────────────────────────────
 $("#algo").textContent = ALGORITHM

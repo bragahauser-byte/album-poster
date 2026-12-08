@@ -7,7 +7,7 @@
   <meta name="description" content="A generative graphic design tool: type the albums of your month; their covers lend the colours and their music decides the form of a poster of floating ink. Working title, prototype.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0e0e0e">
-  <link rel="preload" href="app/fonts/PPNeueMontreal-Book.otf" as="font" type="font/otf" crossorigin>
+  <link rel="preload" href="app/fonts/instrument/InstrumentSans-Variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="landing/landing.css">
 </head>
 <body>
@@ -16,13 +16,13 @@
       <p class="intro"><b>ALBUM POSTER.</b> A MONTH OF LISTENING BECOMES A POSTER OF FLOATING INK. TYPE THE NAME OF AN ALBUM: ITS COVER LENDS THE COLOURS, ITS MUSIC DECIDES THE FORM. COMBINING MUSIC, CODE AND GRAPHIC DESIGN.</p>
       <p class="by">WORKING TITLE · PROTOTYPE V<span data-algo>0.1.0</span></p>
       <ul class="links">
-        <li><a href="app/">→ OPEN THE EDITOR</a></li>
+        <li><a href="app/" data-editor>→ OPEN THE EDITOR</a></li>
         <li><a href="#blueprint">→ BLUEPRINT</a></li>
         <li><a href="#posters">→ SEE THE POSTERS</a></li>
         <li><a href="https://github.com/bragahauser-byte/album-poster">→ SOURCE</a></li>
       </ul>
     </div>
-    <figure class="open-poster poster" data-family="auto" data-seed="1107">
+    <figure class="open-poster poster" data-family="waves" data-seed="1107">
       <canvas aria-label="Poster generated live from the three demonstration albums"></canvas>
     </figure>
   </section>
@@ -46,12 +46,14 @@
   <section class="gallery" id="posters">
     <p class="ticker" aria-hidden="true"><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span></p>
     <div class="grid">
-      <figure class="poster" data-family="auto" data-seed="1107"><canvas aria-label="From the music, seed 1107"></canvas><figcaption><b>#01</b> FROM THE MUSIC · SEED 1107</figcaption></figure>
-      <figure class="poster" data-family="rings" data-seed="1107"><canvas aria-label="Interference / Rings, seed 1107"></canvas><figcaption><b>#02</b> INTERFERENCE / RINGS · SEED 1107</figcaption></figure>
-      <figure class="poster" data-family="cloud" data-seed="1107"><canvas aria-label="Cloud / Diffusion, seed 1107"></canvas><figcaption><b>#03</b> CLOUD / DIFFUSION · SEED 1107</figcaption></figure>
-      <figure class="poster" data-family="flow" data-seed="4411" data-path="diagonal"><canvas aria-label="Flow / Ribbon on the diagonal, seed 4411"></canvas><figcaption><b>#04</b> FLOW / RIBBON · DIAGONAL · SEED 4411</figcaption></figure>
-      <figure class="poster" data-family="rings" data-seed="2906"><canvas aria-label="Interference / Rings, seed 2906"></canvas><figcaption><b>#05</b> INTERFERENCE / RINGS · SEED 2906</figcaption></figure>
-      <figure class="poster" data-family="cloud" data-seed="7350"><canvas aria-label="Cloud / Diffusion, seed 7350"></canvas><figcaption><b>#06</b> CLOUD / DIFFUSION · SEED 7350</figcaption></figure>
+      <figure class="poster" data-family="waves" data-seed="1107"><canvas aria-label="Waves, seed 1107"></canvas><figcaption><b>#01</b> WAVES · SEED 1107</figcaption></figure>
+      <figure class="poster" data-family="waves" data-seed="2906"><canvas aria-label="Waves, seed 2906"></canvas><figcaption><b>#02</b> WAVES · SEED 2906</figcaption></figure>
+      <figure class="poster" data-family="auto" data-seed="1107"><canvas aria-label="Marbling from the music, seed 1107"></canvas><figcaption><b>#03</b> MARBLING · FROM THE MUSIC · SEED 1107</figcaption></figure>
+      <figure class="poster" data-family="rings" data-seed="1107"><canvas aria-label="Interference / Rings, seed 1107"></canvas><figcaption><b>#04</b> INTERFERENCE / RINGS · SEED 1107</figcaption></figure>
+      <figure class="poster" data-family="cloud" data-seed="1107"><canvas aria-label="Cloud / Diffusion, seed 1107"></canvas><figcaption><b>#05</b> CLOUD / DIFFUSION · SEED 1107</figcaption></figure>
+      <figure class="poster" data-family="flow" data-seed="4411" data-path="diagonal"><canvas aria-label="Flow / Ribbon on the diagonal, seed 4411"></canvas><figcaption><b>#06</b> FLOW / RIBBON · DIAGONAL · SEED 4411</figcaption></figure>
+      <figure class="poster" data-family="rings" data-seed="2906"><canvas aria-label="Interference / Rings, seed 2906"></canvas><figcaption><b>#07</b> INTERFERENCE / RINGS · SEED 2906</figcaption></figure>
+      <figure class="poster" data-family="cloud" data-seed="7350"><canvas aria-label="Cloud / Diffusion, seed 7350"></canvas><figcaption><b>#08</b> CLOUD / DIFFUSION · SEED 7350</figcaption></figure>
     </div>
     <p class="gallery-note">THE SAME MONTH AND THE SAME THREE (INVENTED) ALBUMS. ONLY THE FORM AND THE SEED CHANGE. SAME DATA, SEED AND VERSION ALWAYS GIVE THE SAME POSTER.</p>
   </section>
@@ -59,6 +61,10 @@
   <section class="mapping">
     <h2>DATA → FORM</h2>
     <dl>
+      <dt>WAVES · DAY OF THE MONTH</dt><dd>The loop: day 1 at the centre, the last day outside</dd>
+      <dt>WAVES · MINUTES ON A DAY</dt><dd>Busy days open the ribbon into wide sheets; quiet days pinch it into dense moiré</dd>
+      <dt>WAVES · ENERGY · MOOD · SONG LENGTH</dt><dd>Lobes, rise or sag, and folds in depth</dd>
+      <dt>WAVES · COVERS</dt><dd>The ground is the dominant colour of the most listened album; saturation sets how fast the hue moves, contrast the weight of the line</dd>
       <dt>GENRE</dt><dd>What listeners agree the album is (MusicBrainz tags, Deezer genre): how it moves the water</dd>
       <dt>ENERGY</dt><dd>Calm to agitated, from the genre, the tempo and the loudness: how hard and how often its lines comb</dd>
       <dt>MOOD</dt><dd>Melancholic to joyful: lines sink or rise; which colour of the cover leads; how much bare water between rings</dd>
@@ -80,9 +86,11 @@
     <a class="end-cta" href="app/">→ MAKE YOUR POSTER</a>
     <div class="end-notes">
       <p>RUNS IN YOUR BROWSER. ONLY THE NAME YOU SEARCH GOES OUT, TO DEEZER AND MUSICBRAINZ. YOUR NUMBERS STAY ON YOUR DEVICE; COVERS ARE READ FOR THEIR COLOURS AND NEVER KEPT.</p>
-      <p>REFERENCES: GENCUP BY ZEH FERNANDES (THE BLUEPRINT), ALBUM COLORS OF THE YEAR, SUMINAGASHI, MATHEMATICAL MARBLING (LU, JAFFER ET AL., 2012). DATA: DEEZER AND MUSICBRAINZ. NO THIRD-PARTY ARTWORK OR COVER IS SHOWN. TYPE: PP NEUE MONTREAL. NON-COMMERCIAL PROJECT.</p>
+      <p>REFERENCES: WAVES BY GASPARIAN (THE CONTOUR LANGUAGE), GENCUP BY ZEH FERNANDES (THE BLUEPRINT), ALBUM COLORS OF THE YEAR, SUMINAGASHI, MATHEMATICAL MARBLING (LU, JAFFER ET AL., 2012). DATA: DEEZER AND MUSICBRAINZ. NO THIRD-PARTY ARTWORK OR COVER IS SHOWN. TYPE: INSTRUMENT SANS AND INSTRUMENT SERIF (SIL OFL). NON-COMMERCIAL PROJECT.</p>
     </div>
   </footer>
+
+  <p class="credit">Created by <a href="https://bragahouser.com.br/" target="_blank" rel="noopener">Gabriel Braga</a></p>
 
   <script type="module" src="landing/landing.js"></script>
 </body>

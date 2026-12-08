@@ -4,7 +4,7 @@
 
 - **Nome do produto.** Em aberto de propósito. `album-poster` é só o nome técnico do repositório.
 - **Linguagem gráfica.** Primeira direção definida (`ART_DIRECTION.md`). Ainda falta conferir contra a imagem `references/04-desired-fluid-poster-color-language.webp`, que não está no repositório.
-- **Tipografia.** Decidida em 07/12/2026: PP Neue Montreal (projeto pessoal, sem fins lucrativos). Falta testar a chave de leitura impressa em A3.
+- **Tipografia.** Trocada em 08/12/2026 por Instrument Sans e Instrument Serif (OFL). Antes, decidida em 07/12/2026: PP Neue Montreal (projeto pessoal, sem fins lucrativos). Falta testar a chave de leitura impressa em A3.
 
 ## Stack
 

@@ -6,6 +6,11 @@ import { DEMO_RECIPE } from "../app/demo-data.js"
 
 for (const e of document.querySelectorAll("[data-algo]")) e.textContent = ALGORITHM
 
+// a draft kept by the editor on this device: offer to continue it
+try {
+  if (localStorage.getItem("album-poster/recipe/v1")) for (const a of document.querySelectorAll("[data-editor]")) a.textContent = "→ CONTINUE YOUR DRAFT"
+} catch {}
+
 // The blueprint (after GenCup's): the opening poster, and over it how the
 // data built it. Drawn from the same composition the worker renders.
 const bp = compose({ ...structuredClone(DEMO_RECIPE), settings: { ...DEFAULT_SETTINGS } })
