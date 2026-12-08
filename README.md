@@ -1,6 +1,6 @@
 # album-poster
 
-> **Protótipo funcional (v0.2.0).** Uma ferramenta web de design gráfico generativo: o mês de escuta de uma pessoa vira um pôster de tinta flutuante. `album-poster` é um nome técnico provisório; o nome do produto ainda não foi escolhido.
+> **Protótipo funcional (v0.3.0).** Uma ferramenta web de design gráfico generativo: o mês de escuta de uma pessoa vira um pôster de tinta flutuante. `album-poster` é um nome técnico provisório; o nome do produto ainda não foi escolhido.
 
 Não é uma retrospectiva de streaming. É uma ferramenta para criar um objeto gráfico. A pessoa escreve o nome dos álbuns que ouviu num mês; a capa empresta as cores e o consenso sobre a música (gênero, andamento, volume, duração das faixas) decide a forma. Se quiser, informa também as faixas favoritas, as reproduções, o tempo de escuta e os dias. O sistema trata isso como os gestos de quem faz suminagashi:
 - cada sessão de escuta pinga tinta na água, com as cores do álbum;
@@ -33,6 +33,16 @@ npm test
 
 ## O que o protótipo faz
 
+- **Waves (padrão, v0.3.0):** o mês vira uma fita de centenas de laços finíssimos, lida do centro (dia 1) para fora (o último dia). A linguagem vem de art.gasparian.co/waves.
+  - A música curva a fita: energia faz lóbulos; humor faz subir ou afundar; duração das faixas faz dobras.
+  - As capas dão a cor: a dominante do álbum mais ouvido é o fundo, e saturação, contraste e luminância têm funções documentadas.
+  - Veja `docs/GENERATION_SYSTEM.md`.
+- **Importar:**
+  - histórico de streaming do Spotify (o JSON que a pessoa baixa da própria conta), lido no aparelho: mês, álbuns, reproduções, minutos, dias e favoritas;
+  - captura do Spotify Pie, com leitura assistida e revisão.
+
+  A Spotify Web API e a Apple Music não foram integradas, pelos motivos em [`docs/IMPORTERS.md`](docs/IMPORTERS.md).
+- **Voltar para a Home:** o botão "Back to home" mantém o rascunho no aparelho, e a página inicial oferece "Continue your draft".
 - **Tudo escuro**, na entrada e no editor. O pôster é a única cor da página.
 - **Editor em dois territórios:**
   - à esquerda, um painel com sete grupos: Albums (sempre o primeiro, com a busca por nome), Month, Form, Colour & Paper, Texture, Composition e Export. Só Albums começa aberto; o resto é opcional;
@@ -55,6 +65,7 @@ npm test
 |---|---|
 | [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md) | música como matéria: suminagashi, o método som → líquido e a estética dos pôsteres; interface (cores observadas, grid, tipografia, controles) |
 | [`docs/GENERATION_SYSTEM.md`](docs/GENERATION_SYSTEM.md) | o motor: pipeline, mapeamento dado → forma, tempo, famílias, textura, determinismo, desempenho, exportação |
+| [`docs/IMPORTERS.md`](docs/IMPORTERS.md) | importadores, formato normalizado, e a pesquisa sobre Spotify Web API e Apple Music |
 | [`docs/CONCEPT.md`](docs/CONCEPT.md) | o conceito, as entradas e os princípios |
 | [`docs/REFERENCES.md`](docs/REFERENCES.md) | todas as referências estudadas e o que cada uma contribui |
 | [`docs/PRODUCT_VISION.md`](docs/PRODUCT_VISION.md) | para quem é, a experiência de criação, as funcionalidades |
@@ -77,7 +88,7 @@ app/
     character.js consenso sobre o álbum → energia, humor, gesto
     render.js    papel: camadas, sangramento, borda, grão, poros; PNG e SVG
     palette.js   OKLab, extração de paleta
-  fonts/         PP Neue Montreal (Book e Medium)
+  fonts/         Instrument Sans e Instrument Serif (SIL OFL 1.1)
 test/            testes do motor (node --test)
 ```
 
@@ -85,5 +96,5 @@ test/            testes do motor (node --test)
 
 - **Conteúdo de terceiros:** o repositório não contém capas de álbuns, músicas nem imagens de referências. Os álbuns de demonstração são inventados.
 - **Marcas:** nenhum asset, logotipo ou fonte da Apple ou de outras plataformas. A referência ao Apple Music é conceitual (ver `docs/ART_DIRECTION.md`).
-- **Fontes:** PP Neue Montreal (Pangram Pangram Foundry), em `app/fonts/`, usada num projeto pessoal sem fins lucrativos.
+- **Fontes:** Instrument Sans e Instrument Serif (The Instrument Sans/Serif Project Authors), SIL Open Font License 1.1, em `app/fonts/instrument/` com a licença (`OFL.txt`). Sans em controles, rótulos e números; Serif nos títulos e no mês do pôster.
 - **Licença do código:** ainda não definida.

@@ -15,7 +15,7 @@
       <header class="panel-head">
         <button class="sheet-handle" id="sheetHandle" aria-label="Show or hide controls"><span></span></button>
         <div class="brand">
-          <a class="back-link meta" href="../">← About</a>
+          <a class="home-btn" href="../" data-home><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16"/></svg><span>Back to home</span></a>
           <h1>Album Poster</h1>
           <p class="meta">Working title · prototype v<span id="algo"></span></p>
           <p class="summary" id="summary"></p>
@@ -24,9 +24,11 @@
         <nav class="tabs" id="tabs" aria-label="Control groups"></nav>
       </header>
       <div class="groups" id="groups"></div>
+      <p class="credit">Created by <a href="https://bragahouser.com.br/" target="_blank" rel="noopener">Gabriel Braga</a></p>
     </aside>
 
     <main class="stage" id="stage">
+      <a class="home-btn stage-home" href="../" data-home aria-label="Back to home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16"/></svg><span>Home</span></a>
       <div class="stage-scroll" id="stageScroll">
         <figure class="compare-pane" id="comparePane" hidden>
           <img id="compareImg" alt="Kept version of the poster">
@@ -52,6 +54,19 @@
       </div>
     </main>
   </div>
+
+  <!-- leaving the editor: the poster is already kept on this device -->
+  <dialog class="leave" id="leaveDlg" aria-labelledby="leaveTitle">
+    <form method="dialog">
+      <h2 id="leaveTitle">Back to home</h2>
+      <p>Your poster is saved on this device as a draft. You can continue it from the home page or the next time you open the editor.</p>
+      <div class="leave-actions">
+        <button class="btn primary" value="keep">Keep draft and go home</button>
+        <button class="btn ghost" value="discard">Discard draft and go home</button>
+        <button class="btn ghost" value="stay" autofocus>Stay</button>
+      </div>
+    </form>
+  </dialog>
 
   <template id="groupTpl">
     <section class="group">

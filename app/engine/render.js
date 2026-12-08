@@ -121,6 +121,7 @@ function inkFields(comp, ww, wh, makeCanvas, from, to) {
  * @param {{width:number, makeCanvas:(w:number,h:number)=>any, meta?:object, onProgress?:(f:number)=>void}} opt
  */
 export async function renderPoster(comp, canvas, opt) {
+  if (comp.kind === "waves") return renderWaves(comp, canvas, opt)
   const { w: SW, h: SH } = comp.sheet
   const st = comp.settings
   const W = Math.round(opt.width), H = Math.round((opt.width * SH) / SW)
@@ -225,8 +226,78 @@ export async function renderPoster(comp, canvas, opt) {
   return canvas
 }
 
+/**
+ * Waves: the flat ground, the loops as hairlines (outer first, so the inner
+ * loops lie on top), then a fine grain over everything, as in a print.
+ */
+async function renderWaves(comp, canvas, opt) {
+  const { w: SW, h: SH } = comp.sheet
+  const st = comp.settings
+  const wv = comp.waves
+  const W = Math.round(opt.width), H = Math.round((opt.width * SH) / SW)
+  canvas.width = W
+  canvas.height = H
+  const mm = W / SW
+  const ctx = canvas.getContext("2d")
+  ctx.fillStyle = wv.ground
+  ctx.fillRect(0, 0, W, H)
+  // a hairline never thinner than about one device pixel, so it stays a line
+  ctx.lineWidth = Math.max(0.75, wv.lineMm * mm)
+  ctx.lineJoin = "round"
+  ctx.globalAlpha = 0.92
+  const border = Math.max(0, +st.border || 0) * mm
+  ctx.save()
+  if (border > 0) {
+    ctx.beginPath()
+    ctx.rect(border, border, W - 2 * border, H - 2 * border)
+    ctx.clip()
+  }
+  for (let i = wv.rings.length - 1; i >= 0; i--) {
+    const { pts, colour } = wv.rings[i]
+    ctx.beginPath()
+    ctx.moveTo(pts[0] * mm, pts[1] * mm)
+    for (let k = 2; k < pts.length; k += 2) ctx.lineTo(pts[k] * mm, pts[k + 1] * mm)
+    ctx.closePath()
+    ctx.strokeStyle = colour
+    ctx.stroke()
+    if (opt.onProgress && i % 64 === 0) {
+      opt.onProgress(0.6 * (1 - i / wv.rings.length))
+      await new Promise((r) => setTimeout(r, 0))
+    }
+  }
+  ctx.restore()
+  ctx.globalAlpha = 1
+  if (border > 0) {
+    // bare paper around the print
+    const paper = (PAPERS[st.paper] ?? PAPERS.warm).hex
+    ctx.fillStyle = paper
+    ctx.fillRect(0, 0, W, border); ctx.fillRect(0, H - border, W, border)
+    ctx.fillRect(0, 0, border, H); ctx.fillRect(W - border, 0, border, H)
+  }
+  // grain: a fine, seeded speckle, lighter and darker, over ground and lines
+  if (st.grain > 0) {
+    const img = ctx.getImageData(0, 0, W, H)
+    const d = img.data
+    let rs = hash(`${comp.seed}/${comp.algorithm}/grain`) | 1
+    const amp = 30 * st.grain
+    for (let j = 0; j < d.length; j += 4) {
+      rs ^= rs << 13; rs ^= rs >>> 17; rs ^= rs << 5
+      const n = ((rs >>> 0) / 4294967296 - 0.5) * amp
+      d[j] += n; d[j + 1] += n; d[j + 2] += n
+      if (opt.onProgress && j % (W * 4 * 512) === 0) {
+        opt.onProgress(0.6 + 0.4 * (j / d.length))
+        await new Promise((r) => setTimeout(r, 0))
+      }
+    }
+    ctx.putImageData(img, 0, 0)
+  }
+  if (st.text && opt.meta) drawText(ctx, comp, mm, opt.meta)
+  opt.onProgress?.(1)
+  return canvas
+}
+
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-const FAMILY_WORD = { auto: "From the music", flow: "Flow", rings: "Interference", cloud: "Diffusion" }
+const FAMILY_WORD = { waves: "Waves", auto: "Marbling", flow: "Flow", rings: "Interference", cloud: "Diffusion" }
 
 export function hoursAndMinutes(min) {
   const h = Math.floor(min / 60), m = Math.round(min % 60)
@@ -261,25 +332,27 @@ function drawText(ctx, comp, mm, meta) {
   const T = TYPE
   const m = T.margin * mm
   const W = comp.sheet.w * mm, H = comp.sheet.h * mm
+  const ink = comp.look?.text ?? "#181614"
   ctx.save()
-  ctx.fillStyle = "rgba(24, 22, 20, 0.92)"
+  ctx.fillStyle = ink
+  ctx.globalAlpha = 0.92
   ctx.textBaseline = "alphabetic"
   // display: month, and the year below it with air between, bottom left
-  ctx.font = `300 ${T.month * mm}px ${meta.display}`
+  ctx.font = `400 ${T.month * mm}px ${meta.display}`
   ctx.fillText(t.month, m - 0.06 * T.month * mm, H - m - T.monthToYear * mm)
-  ctx.font = `300 ${T.year * mm}px ${meta.display}`
+  ctx.font = `400 ${T.year * mm}px ${meta.display}`
   ctx.fillText(t.year, m - 0.04 * T.year * mm, H - m)
   // key, bottom right
   ctx.font = `500 ${T.small * mm}px ${meta.text}`
   ctx.textAlign = "right"
   ctx.fillText(t.line1.toUpperCase(), W - m, H - m - T.leading * mm)
   ctx.font = `400 ${T.small * mm}px ${meta.text}`
-  ctx.fillStyle = "rgba(24, 22, 20, 0.6)"
+  ctx.globalAlpha = 0.6
   ctx.fillText(t.line2.toUpperCase(), W - m, H - m)
   // edition and albums, top
   ctx.textAlign = "left"
   ctx.font = `500 ${T.small * mm}px ${meta.text}`
-  ctx.fillStyle = "rgba(24, 22, 20, 0.85)"
+  ctx.globalAlpha = 0.85
   ctx.fillText(t.edition, m, m + T.small * mm)
   ctx.textAlign = "right"
   ctx.font = `400 ${T.small * mm}px ${meta.text}`
@@ -293,7 +366,14 @@ export function posterSvg(comp, meta) {
   const paper = (PAPERS[comp.settings.paper] ?? PAPERS.warm).hex
   const t = posterText(comp)
   const f = (v) => v.toFixed(2)
-  const paths = comp.surface.inks
+  const ground = comp.kind === "waves" ? comp.waves.ground : paper
+  const paths = comp.kind === "waves"
+    ? comp.waves.rings.slice().reverse().map(({ pts, colour }) => {
+        let d = `M${f(pts[0])} ${f(pts[1])}`
+        for (let i = 2; i < pts.length; i += 2) d += `L${f(pts[i])} ${f(pts[i + 1])}`
+        return `<path d="${d}Z" fill="none" stroke="${colour}" stroke-width="${f(comp.waves.lineMm)}" stroke-opacity="0.92"/>`
+      }).join("\n")
+    : comp.surface.inks
     .map((ink) => {
       const p = ink.pts
       let d = `M${f(p[0])} ${f(p[1])}`
@@ -305,9 +385,9 @@ export function posterSvg(comp, meta) {
   const b = +comp.settings.border || 0
   const T = TYPE, M = T.margin
   const text = comp.settings.text
-    ? `<g fill="#181614" font-family="${meta.textFamily}">
-<text x="${f(M - 0.06 * T.month)}" y="${h - M - T.monthToYear}" font-family="${meta.displayFamily}" font-weight="300" font-size="${T.month}">${t.month}</text>
-<text x="${f(M - 0.04 * T.year)}" y="${h - M}" font-family="${meta.displayFamily}" font-weight="300" font-size="${T.year}">${t.year}</text>
+    ? `<g fill="${comp.look?.text ?? "#181614"}" font-family="${meta.textFamily}">
+<text x="${f(M - 0.06 * T.month)}" y="${h - M - T.monthToYear}" font-family="${meta.displayFamily}" font-weight="400" font-size="${T.month}">${t.month}</text>
+<text x="${f(M - 0.04 * T.year)}" y="${h - M}" font-family="${meta.displayFamily}" font-weight="400" font-size="${T.year}">${t.year}</text>
 <text x="${w - M}" y="${f(h - M - T.leading)}" font-size="${T.small}" font-weight="500" text-anchor="end">${esc(t.line1.toUpperCase())}</text>
 <text x="${w - M}" y="${h - M}" font-size="${T.small}" text-anchor="end" fill-opacity="0.6">${esc(t.line2.toUpperCase())}</text>
 <text x="${M}" y="${f(M + T.small)}" font-size="${T.small}" font-weight="500">${t.edition}</text>
@@ -318,6 +398,7 @@ ${t.albums.slice(0, 8).map((l, i) => `<text x="${w - M}" y="${f(M + T.small + i 
 <svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">
 <!-- album-poster ${comp.algorithm} · seed ${comp.seed} · ${t.edition} -->
 <rect width="${w}" height="${h}" fill="${paper}"/>
+<rect x="${b}" y="${b}" width="${w - 2 * b}" height="${h - 2 * b}" fill="${ground}"/>
 <clipPath id="sheet"><rect x="${b}" y="${b}" width="${w - 2 * b}" height="${h - 2 * b}"/></clipPath>
 <g clip-path="url(#sheet)">
 ${paths}
@@ -346,6 +427,19 @@ export function blueprintSvg(comp, { labels = false } = {}) {
       const i = first + d - 1
       out.push(`<text x="${f(g.x0 + (i % 7) * g.cw + 1.6)}" y="${f(g.y0 + Math.floor(i / 7) * g.ch + 4.2)}" class="bp-day">${d}</text>`)
     }
+  }
+  // waves: the loop where each week begins, and the days of the favourites
+  if (bp.contours) {
+    for (const wk of bp.contours.weeks) {
+      const p = wk.pts
+      let d = `M${f(p[0])} ${f(p[1])}`
+      for (let i = 2; i < p.length; i += 2) d += `L${f(p[i])} ${f(p[i + 1])}`
+      out.push(`<path d="${d}Z" class="bp-line"/>`)
+      out.push(`<text x="${f(p[0] + 2)}" y="${f(p[1] - 1.5)}" class="bp-day">WEEK ${wk.week}</text>`)
+    }
+    const [cx, cy] = bp.contours.centre
+    out.push(`<g class="bp-drop"><line x1="${f(cx - 2)}" y1="${f(cy)}" x2="${f(cx + 2)}" y2="${f(cy)}"/><line x1="${f(cx)}" y1="${f(cy - 2)}" x2="${f(cx)}" y2="${f(cy + 2)}"/></g>`)
+    out.push(`<text x="${f(cx + 3)}" y="${f(cy - 3)}" class="bp-day">DAY 1</text>`)
   }
   // album lines: dashed strokes in the direction each album combs
   for (const a of bp.albums) {
@@ -404,7 +498,7 @@ export function blueprintSvg(comp, { labels = false } = {}) {
   const box = labels ? `${-PAD} 0 ${w + 2 * PAD} ${h}` : `0 0 ${w} ${h}`
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="blueprint${labels ? " with-labels" : ""}" aria-hidden="true" overflow="visible">
 <style>
-.blueprint line, .blueprint circle, .blueprint polyline { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; }
+.blueprint line, .blueprint circle, .blueprint polyline, .blueprint path { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; }
 .bp-grid { stroke-opacity: .35; stroke-width: .8; }
 .bp-line { stroke-dasharray: 3 2; stroke-opacity: .7; stroke-width: .8; }
 .bp-drop line, .bp-drop circle { stroke-width: .9; }

@@ -3,7 +3,9 @@ import { test } from "node:test"
 import { compose } from "../app/engine/compose.js"
 import { describeCharacter, readCharacter } from "../app/engine/character.js"
 import { TYPE, blueprintSvg } from "../app/engine/render.js"
-import { DEMO_RECIPE } from "../app/demo-data.js"
+import { DEMO_RECIPE as DEMO } from "../app/demo-data.js"
+// these tests are about the marbling engine; the default form is now Waves (test/waves.test.mjs)
+const DEMO_RECIPE = { ...DEMO, settings: { family: "auto" } }
 
 const clone = (o) => structuredClone(o)
 const ops = (c, op) => c.log.filter((l) => l.op === op)
@@ -88,7 +90,7 @@ test("each cell is a day: drops land in their day's cell", () => {
 test("an album found by name: reading and palette shape the poster without listening data", () => {
   const r = { seed: 7, data: { year: 2026, month: 12, albums: [
     { id: "x", title: "Nevermind", artist: "Nirvana", tracks: 13, albumMinutes: 49, character: readCharacter({ tags: [{ name: "grunge", count: 70 }] }), palette: [{ hex: "#1F5FA8", weight: 0.7 }, { hex: "#E8E8E8", weight: 0.3 }] },
-  ] }, settings: {} }
+  ] }, settings: { family: "auto" } }
   const c = compose(r)
   assert.ok(c.surface.inks.length > 0)
   assert.equal(c.stats.minutes, 49, "heard once, start to end")

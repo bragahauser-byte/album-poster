@@ -92,8 +92,8 @@ Os mesmos dados geram as mesmas gotas nas três famílias. Muda só como a água
 
 ## Tipografia do pôster
 
-- **Mês e ano:** em PP Neue Montreal (Book), grandes, no canto inferior esquerdo.
-- **Chave de leitura:** álbuns, faixas, tempo, semente, família e versão, em PP Neue Montreal pequena.
+- **Mês e ano:** em Instrument Serif, grandes, no canto inferior esquerdo.
+- **Chave de leitura:** álbuns, faixas, tempo, semente, família e versão, em Instrument Sans pequena.
 - **Discrição:** o pôster não é infográfico. A chave pode ser desligada em Composition.
 
 ## Interface
@@ -146,7 +146,9 @@ Observado em 07/12/2026.
 
 ### Tipografia
 
-**PP Neue Montreal** (Pangram Pangram Foundry), nos pesos Book e Medium, em todo o produto: página, editor e pôster. É um projeto pessoal e sem fins lucrativos. Não há fonte de display separada: a escala é que faz a voz (um título gigante e apertado na entrada, e 13 a 14 px no editor).
+**Instrument Sans** em controles, rótulos, metadados, navegação e números, com peso 400 a 600. **Instrument Serif** só em momentos editoriais: o título "Album Poster" no editor, o diálogo de saída e o mês do pôster.
+
+As duas são SIL OFL 1.1, servidas de `app/fonts/instrument/` com `font-display: swap`, e a Sans é pré-carregada na entrada. Trocaram a PP Neue Montreal em 08/12/2026.
 
 ## O que não fazer
 

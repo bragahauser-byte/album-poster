@@ -26,8 +26,9 @@
 import { Surface } from "./marble.js"
 import { hash, stream } from "./rng.js"
 import { describe, hexToRgb, oklabToRgb, rgbToHex, rgbToOklab, saturate } from "./palette.js"
+import { composeWaves } from "./waves.js"
 
-export const ALGORITHM = "0.2.0"
+export const ALGORITHM = "0.3.0"
 
 /** Sheet in millimetres. Geometry is always computed on A3; larger A-series
  *  sizes have the same proportion and are scaled at export. */
@@ -36,7 +37,8 @@ export const SHEET = { w: 297, h: 420 }
 /** How much of each gesture the water gets. "auto" lets each album's music
  *  choose (comb for agitated, rings for rhythmic, breath for calm music). */
 export const FAMILIES = {
-  auto: { label: "From the music" },
+  waves: { label: "Waves / Contours" },
+  auto: { label: "Marbling · from the music" },
   flow: { label: "Flow / Ribbon", tine: 1, wave: 0.5, vortex: 0.15, rings: 1.2, clear: 0.35, bleed: 0.45, spread: 0.7 },
   rings: { label: "Interference / Rings", tine: 0.05, wave: 1, vortex: 0, rings: 1.8, clear: 0.9, bleed: 0.3, spread: 1 },
   cloud: { label: "Cloud / Diffusion", tine: 0.3, wave: 0.35, vortex: 1, rings: 0.9, clear: 0.15, bleed: 1, spread: 1.2 },
@@ -51,7 +53,7 @@ export const PATHS = {
 }
 
 export const DEFAULT_SETTINGS = {
-  family: "auto",
+  family: "waves",
   flow: 0.6, // comb strokes (album lines)
   vibration: 0.5, // waves from the music
   turbulence: 0.35, // breaths
@@ -173,24 +175,9 @@ const deltaE = (h1, h2) => {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 }
 
-/**
- * @param {{seed:number|string, data:{year:number, month:number, albums:object[]}, settings:object}} recipe
- */
-export function compose(recipe) {
-  const settings = { ...DEFAULT_SETTINGS, ...recipe.settings }
-  if (!FAMILIES[settings.family]) settings.family = "auto"
-  if (!PATHS[settings.path]) settings.path = "calendar"
-  const famOf = (a) => FAMILIES[settings.family === "auto" ? GESTURE_FAMILY[a.gesture] : settings.family]
-  const seed = String(recipe.seed)
-  const sheet = SHEET
-  const W = sheet.w, H = sheet.h
-  const m = normalize(recipe)
-  const surface = new Surface(W, H, 1.6)
-  const rng = stream(seed, "composition", ALGORITHM)
-  const grid = calendarGrid(m, sheet)
-  const n = m.albums.length
-
-  // ── sessions: when each album was heard, and for how long ─────────────────
+/** Each day an album was heard is a session; days not given are chosen by a
+ *  seeded stream, minutes are shared out, favourites assigned. */
+export function buildSessions(m, seed) {
   const sessions = []
   for (const a of m.albums) {
     const r = stream(seed, "days", a.key)
@@ -211,6 +198,57 @@ export function compose(recipe) {
     sessions.push(...own)
   }
   sessions.sort((x, y) => x.day - y.day || x.album.rank - y.album.rank)
+
+  return sessions
+}
+
+function wavesComposition(recipe, settings, seed, m, sessions) {
+  const wv = composeWaves(m, sessions, settings, seed, ALGORITHM, SHEET)
+  const totalMinutes = m.albums.reduce((s, a) => s + a.minutes, 0)
+  return {
+    algorithm: ALGORITHM,
+    kind: "waves",
+    seed,
+    settings,
+    sheet: SHEET,
+    surface: new Surface(SHEET.w, SHEET.h, 1.6),
+    waves: wv,
+    log: [{ op: "waves", rings: wv.count, ground: wv.ground, lineMm: +wv.lineMm.toFixed(3) }],
+    month: m,
+    blueprint: { grid: null, albums: [], drops: [], goals: [], seams: [], waves: [], contours: wv.blueprint },
+    look: { bleed: 0, text: wv.textOnGround },
+    stats: {
+      albums: m.albums.length,
+      tracks: m.albums.reduce((t, a) => t + a.tracks, 0),
+      favorites: m.albums.reduce((t, a) => t + a.favorites.length, 0),
+      minutes: totalMinutes,
+      sessions: sessions.length,
+      rings: wv.count,
+      estimated: m.estimated,
+    },
+    palette: wv.palette,
+  }
+}
+
+/**
+ * @param {{seed:number|string, data:{year:number, month:number, albums:object[]}, settings:object}} recipe
+ */
+export function compose(recipe) {
+  const settings = { ...DEFAULT_SETTINGS, ...recipe.settings }
+  if (!FAMILIES[settings.family]) settings.family = "waves"
+  if (!PATHS[settings.path]) settings.path = "calendar"
+  const famOf = (a) => FAMILIES[settings.family === "auto" ? GESTURE_FAMILY[a.gesture] : settings.family]
+  const seed = String(recipe.seed)
+  const sheet = SHEET
+  const W = sheet.w, H = sheet.h
+  const m = normalize(recipe)
+  const surface = new Surface(W, H, 1.6)
+  const rng = stream(seed, "composition", ALGORITHM)
+  const grid = calendarGrid(m, sheet)
+  const n = m.albums.length
+
+  const sessions = buildSessions(m, seed)
+  if (settings.family === "waves") return wavesComposition(recipe, settings, seed, m, sessions)
 
   // ── scale: total listening sets how much of the sheet the ink takes ────────
   const totalMinutes = m.albums.reduce((s, a) => s + a.minutes, 0)

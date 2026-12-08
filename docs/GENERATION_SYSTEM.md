@@ -1,6 +1,52 @@
 # Sistema generativo
 
-> Algoritmo `0.2.0`, implementado em `app/engine/` e testado em `test/compose.test.mjs` e `test/blueprint.test.mjs`.
+> Algoritmo `0.3.0`, implementado em `app/engine/` e testado em `test/compose.test.mjs` e `test/blueprint.test.mjs`.
+
+## 0.3.0: Waves, a forma padrão
+
+Waves é a linguagem visual principal do pôster. Vem de art.gasparian.co/waves, que estudei em 08/12/2026:
+
+- um fundo chapado e saturado, com grão fino;
+- uma "fita" feita de centenas de laços fechados de traço finíssimo, cujo espaçamento produz moiré;
+- laços deformados em lóbulos e dobras, girados em profundidade, de modo que as folhas da fita se sobrepõem e se estrangulam;
+- a cor anda ao longo do índice do anel;
+- os anéis de dentro ficam por cima;
+- a composição é centrada.
+
+O suminagashi continua como referência complementar: cada laço é deposto dentro dos anteriores, e o tempo se lê do centro para fora. As famílias de marmorização (0.2.0) continuam disponíveis em Form.
+
+Implementação: `app/engine/waves.js`, desenhada em `render.js` (`renderWaves`) e testada em `test/waves.test.mjs`.
+
+| Dado | Função visual | Regra |
+|---|---|---|
+| **Dia do mês** | índice do anel | anel `i` de `N` ↔ dia `1 + (i/(N−1))·(dias−1)`: dentro é o dia 1, fora é o último dia |
+| **Tempo de escuta no dia** | abertura da fita | raio `= Rin + (Rout − Rin)·(0,3·t + 0,7·acumulado)`. Dias cheios afastam os laços em folhas largas; dias vazios os apertam em moiré denso |
+| **Tempo total** | número de laços | `N = (90 + 290·(1 − e^(−horas/18)))·(0,55 + 0,9·densidade)`, limitado a 48–520 |
+| **Álbum ouvido naquele dia** | cor dos laços daquele trecho | o álbum com mais minutos no dia, suavizados em ±1,6 dia |
+| **Energia** (calmo ↔ agitado) | número e profundidade dos lóbulos | harmônico dominante `2 + 3,2·energia`, amplitude `fluxo·(0,025 + 0,2·energia)`. O calmo fica oval; o agitado, com até cinco lóbulos fundos |
+| **Humor** (melancólico ↔ alegre) | sobe ou afunda | os laços se abrem para cima (alegre) ou cedem para baixo (melancólico), `±0,11·R` |
+| **Duração das faixas** | dobra em profundidade | acima de 330 s, uma dobra lenta; de 200 a 330 s, duas; abaixo de 200 s, três |
+| **Semanas com escuta** | quanto a fita gira e se inclina | dobra `·(0,6 + 0,6·semanas/5)`; inclinação oscila `1 + 0,5·semanas` vezes ao longo do mês |
+| **Faixas favoritas** | um enrugamento nos laços do dia em que tocaram | harmônico 7 a 10, amplitude `log₂(1 + reproduções)·0,012`, num raio de ±0,35 dia |
+| **Cor dominante da capa do álbum mais ouvido** | o fundo | saturada em 12% (× Chroma) |
+| **Cores secundárias** | os traços | a paleta do álbum, sem a cor do fundo, afastada do fundo até ΔE OKLab ≥ 0,16 |
+| **Saturação da capa** (croma OKLCh médio) | velocidade da cor ao longo dos anéis | `anéis por cor = 30 − 90·saturação`, entre 8 e 32: capas vivas mudam rápido |
+| **Contraste da capa** (ΔE entre dominante e secundárias) | espessura do traço | `0,16 mm·(1 + 0,9·(1 − contraste/0,5))`: capas contrastadas ganham fio de cabelo |
+| **Luminância do fundo** | cor da legenda | fundo com L > 0,62 leva legenda escura; abaixo disso, clara |
+| **Semente** | fases dos lóbulos, sentido do giro | os mesmos dados, a mesma semente e a mesma versão dão o mesmo pôster |
+
+As métricas da capa (dominante, secundárias, saturação, luminância e contraste) são as do Album Colors. São calculadas em `coverMetrics()` a partir da paleta que o k-means em OKLab extrai da capa, no aparelho. A capa não é guardada nem desenhada.
+
+Os controles de Form valem também aqui:
+
+- **Flow:** profundidade dos lóbulos;
+- **Vibration:** quanto os lóbulos derivam e giram ao longo do mês;
+- **Turbulence:** a dobra e a inclinação;
+- **Density:** o número de laços;
+- **Bleed:** a espessura do traço;
+- **Grain:** o grão.
+
+O SVG exporta cada laço como um caminho vetorial.
 
 ## 0.2.0: o blueprint
 
