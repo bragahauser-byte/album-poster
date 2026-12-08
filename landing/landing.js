@@ -13,7 +13,8 @@ try {
 
 // The blueprint (after GenCup's): the opening poster, and over it how the
 // data built it. Drawn from the same composition the worker renders.
-const bp = compose({ ...structuredClone(DEMO_RECIPE), settings: { ...DEFAULT_SETTINGS } })
+// the blueprint explains the marbling engine (the figure under it is marbling)
+const bp = compose({ ...structuredClone(DEMO_RECIPE), settings: { ...DEFAULT_SETTINGS, family: "auto" } })
 const layer = document.querySelector("#blueprintLayer")
 const drawBlueprint = () => {
   const wide = matchMedia("(min-width: 901px)").matches
