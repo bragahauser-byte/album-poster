@@ -38,6 +38,6 @@ export function parsePieText(text, period = {}) {
     if (section === "genres") imp.genres.push({ name: name.toLowerCase(), share: m ? Math.min(1, parseFloat(m[1].replace(",", ".")) / 100) : null, confidence: "manual" })
     else imp.artists.push({ name, minutes: null, plays: null, confidence: "manual" })
   }
-  imp.notes.push("Read from a screenshot with your help: review every line. Spotify Pie has no albums, minutes or days.")
+  imp.notes.push({ code: "pieReview" })
   return imp
 }

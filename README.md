@@ -1,6 +1,6 @@
 # album-poster
 
-> **Protótipo funcional (v0.3.0).** Uma ferramenta web de design gráfico generativo: o mês de escuta de uma pessoa vira um pôster de tinta flutuante. `album-poster` é um nome técnico provisório; o nome do produto ainda não foi escolhido.
+> **Protótipo funcional (v0.4.0).** Uma ferramenta web de design gráfico generativo: o mês de escuta de uma pessoa vira um pôster. Cada álbum é um pigmento tirado da capa; quando e quanto foi ouvido decide por onde ele flui. `album-poster` é um nome técnico provisório; o nome do produto ainda não foi escolhido.
 
 Não é uma retrospectiva de streaming. É uma ferramenta para criar um objeto gráfico. A pessoa escreve o nome dos álbuns que ouviu num mês; a capa empresta as cores e o consenso sobre a música (gênero, andamento, volume, duração das faixas) decide a forma. Se quiser, informa também as faixas favoritas, as reproduções, o tempo de escuta e os dias. O sistema trata isso como os gestos de quem faz suminagashi:
 - cada sessão de escuta pinga tinta na água, com as cores do álbum;
@@ -13,7 +13,7 @@ Não é uma retrospectiva de streaming. É uma ferramenta para criar um objeto g
 
 **https://bragahauser-byte.github.io/album-poster/**: a página de entrada, com pôsteres gerados ao vivo, e o editor em [`/app/`](https://bragahauser-byte.github.io/album-poster/app/).
 
-A publicação é automática: a cada atualização do `main`, o workflow `.github/workflows/pages.yml` roda os testes e publica `index.html`, `landing/` e `app/` no GitHub Pages.
+A publicação é automática: a cada atualização do `main`, o workflow `.github/workflows/pages.yml` roda os testes e publica `index.html`, `landing/`, `app/` e `locales/` no GitHub Pages. A API da galeria pública (`gallery-api/`, Cloudflare Workers + D1, plano gratuito) é publicada por `.github/workflows/gallery-api.yml`, depois da configuração descrita em [`docs/GALLERY.md`](docs/GALLERY.md).
 
 ## Rodar localmente
 
@@ -33,7 +33,23 @@ npm test
 
 ## O que o protótipo faz
 
-- **Waves (padrão, v0.3.0):** o mês vira uma fita de centenas de laços finíssimos, lida do centro (dia 1) para fora (o último dia). A linguagem vem de art.gasparian.co/waves.
+- **Field (padrão, v0.4.0):** tempo, intensidade e pigmento. As regras estão em [`docs/GENERATION_SYSTEM.md`](docs/GENERATION_SYSTEM.md):
+  - a grade é o mês (dias × álbuns);
+  - cada dia de escuta de um álbum emite linhas com as cores da capa, na proporção em que a cobrem;
+  - minutos e reproduções, em escala log, dão densidade, comprimento e espessura;
+  - favoritas e o pico do mês são atratores;
+  - a turbulência é medida nos dados: trocas de álbum, semanas desiguais e dias compartilhados;
+  - o fundo é calculado a partir dos pigmentos;
+  - sem números, os pesos são iguais; sem datas, a grade é por álbum. **Nada é inventado**, e o editor diz o que faltou.
+- **Blueprint só em vetores:** grade, eventos, atratores, fluxo e turbulência, com nove legendas ligadas por guias, sem imagem nenhuma. É responsivo: 12 colunas no desktop, 8 no tablet e 4 no celular.
+- **Galeria:**
+  - 13 demonstrações diferentes, geradas ao vivo pelo motor e identificadas como tal;
+  - pôsteres publicados pelas pessoas com nome, sem login: **Publicar pôster** → nome → confirmar. Só a imagem (sem lista de álbuns nem números) e o nome ficam públicos;
+  - denúncia e remoção. Ver [`docs/GALLERY.md`](docs/GALLERY.md).
+- **Quatro idiomas:** português (padrão), inglês, francês e espanhol, em `locales/*.json`.
+  - O idioma é detectado pelo navegador e pode ser trocado em PT · EN · FR · ES; a escolha fica salva no aparelho.
+  - A legenda do pôster, as datas e os números também seguem o idioma.
+- **Waves (forma alternativa, v0.3.0):** o mês vira uma fita de centenas de laços finíssimos, lida do centro (dia 1) para fora (o último dia). A linguagem vem de art.gasparian.co/waves.
   - A música curva a fita: energia faz lóbulos; humor faz subir ou afundar; duração das faixas faz dobras.
   - As capas dão a cor: a dominante do álbum mais ouvido é o fundo, e saturação, contraste e luminância têm funções documentadas.
   - Veja `docs/GENERATION_SYSTEM.md`.
@@ -65,7 +81,8 @@ npm test
 |---|---|
 | [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md) | música como matéria: suminagashi, o método som → líquido e a estética dos pôsteres; interface (cores observadas, grid, tipografia, controles) |
 | [`docs/GENERATION_SYSTEM.md`](docs/GENERATION_SYSTEM.md) | o motor: pipeline, mapeamento dado → forma, tempo, famílias, textura, determinismo, desempenho, exportação |
-| [`docs/IMPORTERS.md`](docs/IMPORTERS.md) | importadores, formato normalizado, e a pesquisa sobre Spotify Web API e Apple Music |
+| [`docs/IMPORTERS.md`](docs/IMPORTERS.md) | importadores, formato normalizado, e a pesquisa sobre Spotify (API, termos e arquivo pessoal) e Apple Music (Replay, histórico, custos) |
+| [`docs/GALLERY.md`](docs/GALLERY.md) | galeria pública: o que é guardado, proteções, custo zero, teste local e o passo a passo para colocar no ar |
 | [`docs/CONCEPT.md`](docs/CONCEPT.md) | o conceito, as entradas e os princípios |
 | [`docs/REFERENCES.md`](docs/REFERENCES.md) | todas as referências estudadas e o que cada uma contribui |
 | [`docs/PRODUCT_VISION.md`](docs/PRODUCT_VISION.md) | para quem é, a experiência de criação, as funcionalidades |
@@ -75,13 +92,22 @@ npm test
 ## Código
 
 ```
-index.html, landing/               página de entrada (pôsteres renderizados ao vivo)
+index.html, landing/               página de entrada: blueprint, galeria, dados → forma
+favicon.svg, manifest.webmanifest  ícone (círculo branco)
+locales/                           pt-BR, en, fr, es (as mesmas chaves, testadas)
+gallery-api/                       API da galeria: Worker, migrações D1, servidor local
 app/
   index.html, style.css, main.js   editor
+  i18n.js, i18n-core.js            idiomas: detecção, troca, plurais, datas
+  gallery.js                       cliente da galeria (listar, publicar, denunciar)
   render-worker.js                 renderização fora da thread principal (Web Worker)
   demo-data.js                     três álbuns inventados (demonstração)
+  demo-gallery.js                  13 meses inventados para a galeria
   lookup.js                        busca por nome: Deezer (JSONP) e MusicBrainz
   engine/
+    field.js     Field: leitura sem invenção, grade, campo de fluxo, atratores, turbulência, fundo
+    blueprint.js blueprint vetorial do Field (legendas e guias)
+    waves.js     Waves
     rng.js       fluxos pseudoaleatórios semeados
     marble.js    superfície de marmorização: gota, pente, onda, sopro
     compose.js   dados do mês → partitura de gestos e blueprint

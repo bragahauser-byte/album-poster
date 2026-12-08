@@ -1,0 +1,9 @@
+{
+  "name": "Album Poster",
+  "short_name": "Album Poster",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#0e0e0e",
+  "theme_color": "#0e0e0e",
+  "icons": [{ "src": "favicon.svg?v=4", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

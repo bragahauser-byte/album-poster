@@ -1,56 +1,63 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Album Poster — prototype</title>
-  <meta name="description" content="A generative graphic design tool: a month of listening becomes a poster of floating ink. Working prototype; the product name is not decided yet.">
+  <title>Album Poster</title>
+  <meta name="description" content="Album Poster: generative posters from a month of listening." data-i18n-attr="content: meta.description">
   <meta name="theme-color" content="#0e0e0e">
   <meta name="color-scheme" content="dark">
+  <meta name="album-poster-api" content="">
+  <link rel="icon" href="../favicon.svg?v=4" type="image/svg+xml">
+  <link rel="manifest" href="../manifest.webmanifest?v=4">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-title-key="meta.editorTitle">
   <div class="app" id="app">
-    <aside class="panel" id="panel" aria-label="Poster controls">
+    <aside class="panel" id="panel" data-i18n-attr="aria-label: editor.controls">
       <header class="panel-head">
-        <button class="sheet-handle" id="sheetHandle" aria-label="Show or hide controls"><span></span></button>
+        <button class="sheet-handle" id="sheetHandle" data-i18n-attr="aria-label: editor.toggleSheet"><span></span></button>
         <div class="brand">
-          <a class="home-btn" href="../" data-home><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16"/></svg><span>Back to home</span></a>
+          <div class="brand-top">
+            <a class="home-btn" href="../" data-home><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16"/></svg><span data-i18n="nav.backHome"></span></a>
+            <div id="langSlot"></div>
+          </div>
           <h1>Album Poster</h1>
-          <p class="meta">Working title · prototype v<span id="algo"></span></p>
+          <p class="meta"><span data-i18n="editor.version"></span> v<span id="algo"></span></p>
           <p class="summary" id="summary"></p>
         </div>
-        <p class="demo-flag" id="demoFlag"><span class="dot"></span>Demonstration data: invented albums</p>
-        <nav class="tabs" id="tabs" aria-label="Control groups"></nav>
+        <p class="demo-flag" id="demoFlag"><span class="dot"></span><span data-i18n="editor.demoFlag"></span></p>
+        <nav class="tabs" id="tabs" data-i18n-attr="aria-label: editor.groups"></nav>
       </header>
       <div class="groups" id="groups"></div>
-      <p class="credit">Created by <a href="https://bragahouser.com.br/" target="_blank" rel="noopener">Gabriel Braga</a></p>
+      <p class="credit"><span data-i18n="credit.by"></span> <a href="https://bragahouser.com.br/" target="_blank" rel="noopener">Gabriel Braga</a></p>
     </aside>
 
     <main class="stage" id="stage">
-      <a class="home-btn stage-home" href="../" data-home aria-label="Back to home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16"/></svg><span>Home</span></a>
+      <a class="home-btn stage-home" href="../" data-home data-i18n-attr="aria-label: nav.backHome"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16"/></svg><span data-i18n="nav.home"></span></a>
       <div class="stage-scroll" id="stageScroll">
         <figure class="compare-pane" id="comparePane" hidden>
-          <img id="compareImg" alt="Kept version of the poster">
+          <img id="compareImg" data-i18n-attr="alt: versions.keptOne">
           <figcaption class="meta" id="compareCap"></figcaption>
         </figure>
         <div class="poster-frame" id="posterFrame">
-          <canvas id="posterA" aria-label="Generated poster"></canvas>
+          <canvas id="posterA"></canvas>
           <canvas id="posterB" aria-hidden="true"></canvas>
           <div class="blueprint-layer" id="blueprint" hidden></div>
         </div>
       </div>
       <div class="stage-info meta" id="stageInfo"></div>
-      <div class="toolbar" role="toolbar" aria-label="View and export">
-        <button class="tool" id="zoomOut" aria-label="Zoom out">−</button>
-        <button class="tool label" id="zoomFit">Fit</button>
-        <button class="tool label" id="zoomReal" title="Approximate physical size of the A3 sheet">1:1</button>
-        <button class="tool" id="zoomIn" aria-label="Zoom in">+</button>
+      <div class="toolbar" role="toolbar" data-i18n-attr="aria-label: tool.bar">
+        <button class="tool" id="zoomOut" data-i18n-attr="aria-label: tool.zoomOut">−</button>
+        <button class="tool label" id="zoomFit" data-i18n="tool.fit"></button>
+        <button class="tool label" id="zoomReal" data-i18n-attr="title: tool.realTitle">1:1</button>
+        <button class="tool" id="zoomIn" data-i18n-attr="aria-label: tool.zoomIn">+</button>
         <span class="sep"></span>
-        <button class="tool label" id="blueprintBtn" aria-pressed="false" title="Show how the data built the poster">Blueprint</button>
-        <button class="tool label" id="variation">Variation</button>
-        <button class="tool label" id="compareBtn" aria-pressed="false" title="Compare with a kept version">Compare</button>
-        <button class="tool label primary" id="quickExport">Export</button>
+        <button class="tool label" id="blueprintBtn" aria-pressed="false" data-i18n="tool.blueprint" data-i18n-attr="title: tool.blueprintTitle"></button>
+        <button class="tool label" id="variation" data-i18n="tool.variation"></button>
+        <button class="tool label" id="compareBtn" aria-pressed="false" data-i18n="tool.compare" data-i18n-attr="title: tool.compareTitle"></button>
+        <button class="tool label" id="publishBtn" data-i18n="tool.publish"></button>
+        <button class="tool label primary" id="quickExport" data-i18n="tool.export"></button>
       </div>
     </main>
   </div>
@@ -58,14 +65,45 @@
   <!-- leaving the editor: the poster is already kept on this device -->
   <dialog class="leave" id="leaveDlg" aria-labelledby="leaveTitle">
     <form method="dialog">
-      <h2 id="leaveTitle">Back to home</h2>
-      <p>Your poster is saved on this device as a draft. You can continue it from the home page or the next time you open the editor.</p>
+      <h2 id="leaveTitle" data-i18n="leave.title"></h2>
+      <p data-i18n="leave.text"></p>
       <div class="leave-actions">
-        <button class="btn primary" value="keep">Keep draft and go home</button>
-        <button class="btn ghost" value="discard">Discard draft and go home</button>
-        <button class="btn ghost" value="stay" autofocus>Stay</button>
+        <button class="btn primary" value="keep" data-i18n="leave.keep"></button>
+        <button class="btn ghost" value="discard" data-i18n="leave.discard"></button>
+        <button class="btn ghost" value="stay" autofocus data-i18n="leave.stay"></button>
       </div>
     </form>
+  </dialog>
+
+  <!-- publishing: only the image and the name leave this device -->
+  <dialog class="leave publish" id="publishDlg" aria-labelledby="publishTitle">
+    <form id="publishForm" novalidate>
+      <h2 id="publishTitle" data-i18n="publish.title"></h2>
+      <label class="field"><span data-i18n="publish.name"></span>
+        <input type="text" id="publishName" maxlength="40" autocomplete="nickname" required data-i18n-attr="placeholder: publish.namePh"></label>
+      <label class="toggle"><span id="publishPeriodLabel"></span><input type="checkbox" id="publishPeriod" checked></label>
+      <!-- left empty by people; bots fill it -->
+      <label class="hp" aria-hidden="true">Website <input type="text" id="publishWebsite" tabindex="-1" autocomplete="off"></label>
+      <ul class="consent">
+        <li data-i18n="publish.consent1"></li>
+        <li data-i18n="publish.consent2"></li>
+        <li data-i18n="publish.consent3"></li>
+      </ul>
+      <p class="note warn" id="publishUnavailable" data-i18n="publish.unavailable" hidden></p>
+      <p class="note" id="publishState" role="status" aria-live="polite"></p>
+      <div class="leave-actions">
+        <button class="btn primary" type="submit" id="publishSubmit" data-i18n="publish.confirm"></button>
+        <button class="btn ghost" type="button" id="publishCancel" data-i18n="publish.cancel"></button>
+      </div>
+    </form>
+    <div id="publishDone" hidden>
+      <h2 data-i18n="publish.doneTitle"></h2>
+      <p data-i18n="publish.doneText"></p>
+      <div class="leave-actions">
+        <a class="btn primary" id="publishLink" href="../#posters" data-i18n="publish.see"></a>
+        <button class="btn ghost" type="button" id="publishClose" data-i18n="publish.keepEditing"></button>
+      </div>
+    </div>
   </dialog>
 
   <template id="groupTpl">

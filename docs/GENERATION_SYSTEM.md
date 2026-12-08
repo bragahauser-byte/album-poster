@@ -1,8 +1,185 @@
 # Sistema generativo
 
-> Algoritmo `0.3.0`, implementado em `app/engine/` e testado em `test/compose.test.mjs` e `test/blueprint.test.mjs`.
+> Algoritmo `0.4.0`, implementado em `app/engine/` e testado em `test/field.test.mjs`, `test/waves.test.mjs`, `test/compose.test.mjs` e `test/blueprint.test.mjs`.
 
-## 0.3.0: Waves, a forma padrão
+## 0.4.0: Field, a forma padrão
+
+Field reescreve o método do blueprint do GenCup para música: a grade é o tempo, cada evento fica onde aconteceu e emite linhas, as faixas favoritas são campos de gravidade e o drama é turbulência. Implementação: `app/engine/field.js`; desenho em `render.js` (`renderField`); diagrama em `app/engine/blueprint.js`.
+
+### As três dimensões
+
+| Dimensão | O que é | Onde aparece |
+|---|---|---|
+| **Tempo** | os dias do mês em que cada álbum tocou | posição horizontal, ordem de desenho, sentido do fluxo |
+| **Intensidade** | minutos (ou reproduções) por álbum e por dia, em escala log | número, comprimento, espessura e opacidade das linhas |
+| **Pigmento** | as cores da capa, na proporção em que a cobrem | cor das linhas e do fundo. **Nunca** uma cor escolhida por gênero |
+
+Gênero, humor e energia **não entram** no Field. Ficam guardados para as formas Waves e Marmorização.
+
+### 1. Leitura dos dados (nada é inventado)
+
+Volume `v_a` de cada álbum:
+
+- se há minutos na maioria dos álbuns, `v_a = minutos`;
+- se há reproduções, `v_a = reproduções`;
+- uma unidade ausente é convertida pela mediana de `minutos/reproduções` dos álbuns que têm as duas (3,5 min por reprodução se nenhum tiver);
+- sem número nenhum: `v_a = 1` para todos, com o aviso `noCounts`;
+- se só alguns álbuns não têm número, eles recebem a mediana dos outros, com o aviso `partialCounts`.
+
+Peso do álbum, normalizado em log com piso 0,2:
+
+```
+W_a = 0,2 + 0,8 · ln(1 + v_a) / ln(1 + v_max)
+```
+
+Um álbum ouvido 100 vezes mais que outro dá `W = 1` contra `≈ 0,64`, e não `1` contra `0,01`.
+
+Modo de tempo:
+
+- **days:** se algum álbum tem dias marcados. As colunas são os dias do mês. Álbuns sem dias vão para uma coluna extra, SEM DATA (aviso `undated`);
+- **albums:** se nenhum álbum tem dias. Uma coluna por álbum, sem afirmação nenhuma sobre o tempo (aviso `noDates`).
+
+Minutos por dia:
+
+- o importador de histórico do Spotify grava o valor exato em `dayMinutes`;
+- sem esse dado, o total do álbum é dividido igualmente entre os dias dele (aviso `evenSplit`). A divisão é dita, não escondida.
+
+Avisos aparecem no editor, em "O que o pôster não tinha como saber".
+
+### 2. Grade e eventos
+
+Área útil do A3 (297 × 420 mm): `x 22–275`, `y 34–346`. A faixa de baixo fica para a legenda.
+
+```
+x_c = x0 + (c + ½)·(x1 − x0)/C          C = dias do mês (+1 sem data) ou nº de álbuns
+y_r = y0 + (r + ½)·(y1 − y0)/n          r = posição do álbum na lista (preferência)
+```
+
+Um **evento** é um par álbum × dia. A quantidade `m_e` é o volume naquele dia:
+
+```
+w_e = 0,15 + 0,85 · ln(1 + m_e) / ln(1 + m_max)
+```
+
+### 3. Campo de fluxo
+
+O campo é calculado numa grade de 3 mm e lido com interpolação bilinear. A direção usada é o vetor normalizado. Em cada ponto `p`:
+
+**Base.** O tempo leva para a direita, e as camadas convergem para o meio (a composição final):
+
+```
+F₀ = (0,8 , −0,5·(y − y_c)/h)          y_c = centro da grade, h = meia altura
+```
+
+**Fontes.** Cada evento empurra para fora, com alcance e força pela intensidade:
+
+```
+σ = 6 + 10·w_e     F += d · 0,9·w_e·exp(−|d|²/σ²) / (|d| + 0,5)      d = p − e
+```
+
+**Atratores.** Favoritas e pico do mês:
+
+- *favorita:* fica no dia de maior escuta do álbum, com força `s = 0,35 + 0,65·ln(1 + F_a)/ln(1 + F_max)`, onde `F_a` é a soma das reproduções das favoritas, e raio `R = 14 + 20·s` mm;
+- *pico:* o dia com mais escuta somada no mês, com `s = 0,5` e `R = 22`. Não é criado se ficar a menos de 8 mm de uma favorita.
+
+```
+g = 2s·exp(−|d|²/R²)      F += g·(1,2·giro·t̂ − 0,5·d̂)
+```
+
+`t̂` é a tangente, e o sinal do `giro` vem da semente. O pigmento gira em volta e é puxado para dentro.
+
+**Trocas de álbum (interferência).** Entre dois dias de escuta consecutivos, quando o álbum principal muda, um vórtice nasce no ponto médio entre os dois eventos:
+
+```
+s = 0,25 + 0,35·min(w_a, w_b)     r = max(10, 0,6·distância)     F += 1,5s·exp(−|d|²/r²)·(±t̂)
+```
+
+O sentido do vórtice segue a direção da troca: para baixo ou para cima na lista.
+
+**Turbulência.** É o rotacional de um ruído de valor com semente, na escala de ~38 mm. Não tem fontes nem sumidouros. A amplitude `T` é **medida nos dados**:
+
+```
+modo days:    T = 0,45·trocas + 0,35·min(1, CV_semanal) + 0,2·sobreposição
+modo albums:  T = 0,2·min(1, (n − 1)/5)
+```
+
+- *trocas* = fração de dias consecutivos de escuta em que o álbum principal muda;
+- *CV_semanal* = desvio-padrão ÷ média dos minutos por semana;
+- *sobreposição* = média de (álbuns no dia − 1) ÷ (n − 1).
+
+Os controles só ajustam a escala do que foi medido:
+
+```
+T_final = T · (0,4 + 0,6·turbulência/0,35)
+```
+
+No valor padrão do controle, o ganho é 1.
+
+### 4. Linhas
+
+Orçamento: `B = round(1500·(0,4 + densidade))` linhas. Cada evento recebe `K_e = max(2, round(B·w_e/Σw))`.
+
+Cada linha:
+
+- nasce num disco de raio `1,5 + 5·w_e` mm em volta do evento (ângulo e raio vêm da semente);
+- é integrada por RK2 (ponto médio), com passo de 1 mm:
+  - comprimento `L = (40 + 160·w_e)·(0,5 + 0,5·fluxo/0,6)` mm;
+  - **40% para trás e 60% para frente**: o pigmento se espalha em volta do momento em que tocou e segue para o resto do mês;
+- tem espessura `0,1 + 0,4·w_e` mm e opacidade `0,3 + 0,45·w_e`;
+- tem cor dada pela paleta do álbum. A linha `k` de `K` usa a cor cuja fatia acumulada contém `(k + ½)/K`, ou seja, as cores aparecem na proporção em que cobrem a capa;
+- é desenhada em ordem de tempo (coluna) e depois de álbum.
+
+**Mistura óptica:** `multiply` sobre fundo claro, `screen` sobre fundo escuro. Onde camadas se encontram, as cores se misturam. Não ficam faixas separadas.
+
+**Legibilidade:** um pigmento a menos de ΔE OKLab 0,14 do fundo tem a luminância deslocada em passos de 0,05 até se separar.
+
+### 5. Fundo calculado (sem sorteio)
+
+A partir dos pigmentos ponderados (peso da cor × `W_a`), em OKLab:
+
+- `L̄` é a luminância média;
+- `C̄` é o croma médio;
+- `h̄` é o matiz da média vetorial de `(a, b)`.
+
+| Candidato | L | C | matiz | harmonia |
+|---|---|---|---|---|
+| tom derivado | 0,91 se `L̄ < 0,58`, senão 0,21 | 0,03 | `h̄` | 1 |
+| complementar suave (só se `C̄ > 0,08`) | idem | 0,035 | `h̄ + π` | 0,85 |
+| neutro claro | 0,955 | 0,008 | `h̄` | 0,6 |
+| neutro escuro | 0,17 | 0,01 | `h̄` | 0,55 |
+
+Contraste é a média ponderada de `|L_fundo − L_pigmento|`. Entre os candidatos com contraste ≥ 0,3, vence o de maior harmonia; se nenhum chega a 0,3, vence o de maior contraste. A legenda é escura se `L_fundo > 0,62`, e clara caso contrário.
+
+O editor não tem mais manchas de cor em volta do pôster: o palco é neutro, para não competir com o fundo calculado.
+
+### 6. Determinismo
+
+**Mesmos dados + mesma semente + mesma versão = o mesmo pôster**, linha por linha. Isso é testado em `test/field.test.mjs`. A semente decide apenas:
+
+- os pontos de partida dentro de cada disco de evento;
+- o sentido de giro dos atratores;
+- a fase do ruído da turbulência.
+
+Ela não muda nada que vem dos dados: fundo, pesos, `T`, posições e número de linhas.
+
+### Blueprint
+
+`fieldBlueprint()` desenha o pôster **só com vetores**, sem imagem nenhuma, nas coordenadas do próprio pôster:
+
+- grade de dias (semanas marcadas) e camadas;
+- eventos (área ∝ `w`) e segundo anel nas favoritas;
+- fontes de pigmento (retângulos com as cores);
+- atratores (mira e raio);
+- uma linha de fluxo por evento;
+- vórtices das trocas;
+- zona de convergência.
+
+As nove legendas (PERÍODO DE ESCUTA, CAMADAS DE ÁLBUNS, EVENTOS DE ESCUTA, FAIXAS REPETIDAS, FONTES DE PIGMENTO, PONTOS ATRATORES, CAMPO DE FLUXO, TURBULÊNCIA, COMPOSIÇÃO FINAL) seguem estas regras:
+
+- **desktop:** ficam nas margens, com guias horizontais até a borda da grade e depois até o texto. Em cada lado, as legendas mantêm a ordem vertical das âncoras e o espaçamento segue a altura real do texto, então as guias não se cruzam nem se sobrepõem;
+- **tablet e celular:** marcadores numerados, afastados entre si por repulsão, e a legenda em blocos ao lado ou abaixo.
+
+## 0.3.0: Waves
 
 Waves é a linguagem visual principal do pôster. Vem de art.gasparian.co/waves, que estudei em 08/12/2026:
 

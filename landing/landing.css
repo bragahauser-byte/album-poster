@@ -37,29 +37,48 @@ b { font-weight: 500; }
 .poster canvas { display: block; background: #f2ece1; opacity: 0; transition: opacity 0.8s var(--ease); }
 .poster.ready canvas { opacity: 1; }
 
-/* blueprint (after GenCup's): white lines over the poster, the key beside it */
-.blueprint-section { display: grid; grid-template-columns: minmax(380px, 35%) 1fr; gap: 0 var(--m); padding: 96px var(--m); border-top: 1px solid #222; }
-.section-label { grid-column: 1 / -1; margin-bottom: 40px; color: #8a8a8a; text-align: center; }
-.bp-figure { position: relative; margin: 0; grid-column: 2; grid-row: 2; justify-self: center; width: min(56%, calc(80dvh * 297 / 420)); }
-.bp-figure canvas { width: 100%; height: auto; aspect-ratio: 297 / 420; }
-.bp-layer { position: absolute; inset: 0; color: #fff; mix-blend-mode: difference; pointer-events: none; }
-/* with callouts, the drawing reaches past the sheet on both sides (118 mm of 297) */
-.bp-layer.with-labels { left: calc(-118 / 297 * 100%); right: calc(-118 / 297 * 100%); }
-.bp-layer svg { display: block; width: 100%; height: 100%; }
-.bp-key { grid-column: 1; grid-row: 2; align-self: end; display: grid; gap: 22px; max-width: 30em; font-size: 14px; line-height: 1.35; color: #8a8a8a; }
-.bp-key b { display: block; margin-bottom: 6px; color: #fff; }
+/* blueprint (after GenCup's): vectors only, on a 12 / 8 / 4 column grid.
+   Desktop: the diagram with callouts and leaders across 12 columns.
+   Tablet: numbered diagram on 5 columns, legend on 3.
+   Mobile: numbered diagram on 4 columns, legend blocks under it. */
+.blueprint-section { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--m); padding: 96px var(--m); border-top: 1px solid #222; }
+.section-label { grid-column: 1 / -1; margin-bottom: 16px; color: #8a8a8a; text-align: center; }
+.bp-intro { grid-column: 4 / span 6; margin-bottom: 48px; color: #8a8a8a; text-align: center; font-size: 14px; line-height: 1.45; }
+.bp-figure { grid-column: 1 / -1; margin: 0; color: #f2f2f2; --bp-bg: var(--black); }
+.bp-figure svg { display: block; width: 100%; height: auto; max-height: 92dvh; }
+.bp-legend { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px var(--m); margin-top: 48px; font-size: 14px; line-height: 1.4; color: #8a8a8a; }
+.bp-legend[hidden] { display: none; }
+.bp-legend b { display: block; margin-bottom: 6px; color: #fff; font-weight: 500; letter-spacing: .02em; }
 
-/* posters */
+/* posters: an editorial grid with spans set per position (landing.js) */
 .gallery { padding: 0 var(--m) 96px; }
 .ticker { display: flex; gap: 48px; overflow: hidden; white-space: nowrap; padding: 22px 0 28px; font-size: 18px; color: #fff; }
 .ticker span { flex: none; animation: tick 24s linear infinite; }
 @keyframes tick { to { transform: translateX(calc(-100% - 48px)); } }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 96px 80px; }
-.gallery .poster { margin: 0; }
-.gallery .poster canvas { width: 100%; height: auto; aspect-ratio: 297 / 420; }
-.gallery figcaption { margin-top: 16px; font-size: 16px; color: #8a8a8a; }
-.gallery figcaption b { color: #8a8a8a; font-weight: 400; margin-right: 6px; }
-.gallery-note { margin-top: 96px; max-width: 40em; color: #8a8a8a; }
+.gallery-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--m); margin: 72px 0 40px; align-items: end; }
+.gallery-head h2 { grid-column: span 4; font-size: 16px; font-weight: 500; letter-spacing: .02em; }
+.gallery-note { grid-column: span 8; max-width: 44em; color: #8a8a8a; font-size: 14px; line-height: 1.45; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 80px var(--m); align-items: start; }
+.grid:empty { display: none; }
+.gallery .poster { margin: 0; grid-column: span var(--s12, 4); min-width: 0; }
+.gallery .poster canvas, .gallery .poster img { display: block; width: 100%; height: auto; aspect-ratio: 297 / 420; }
+.gallery .poster img { background: #161616; object-fit: cover; }
+.gallery figcaption { display: grid; gap: 4px; margin-top: 14px; font-size: 14px; line-height: 1.35; color: #8a8a8a; }
+.gallery figcaption b { color: #fff; font-weight: 500; }
+.gallery figcaption small { font-size: 12.5px; color: #6f6f6f; }
+.report { justify-self: start; margin-top: 4px; padding: 0; border: 0; background: none; color: #6f6f6f; font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.report:hover, .report:focus-visible { color: #fff; }
+.report[data-step="confirm"] { color: #e2a23b; }
+.more { margin-top: 48px; padding: 12px 20px; border: 1px solid #333; border-radius: 999px; background: none; color: #fff; font: inherit; cursor: pointer; }
+.more[hidden] { display: none; }
+
+/* language switch, among the links */
+.lang-item { margin-top: 10px; }
+.lang-switch { display: inline-flex; gap: 2px; }
+.lang-switch button { padding: 4px 8px; border: 0; border-radius: 999px; background: none; color: #8a8a8a; font: 500 12px/1 var(--font); letter-spacing: .08em; cursor: pointer; }
+.lang-switch button:hover { color: #fff; }
+.lang-switch button[aria-pressed="true"] { color: var(--black); background: #fff; }
+.lang-switch button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* data → form */
 .mapping { background: var(--grey); color: #fff; padding: var(--m) var(--m) 96px; display: grid; grid-template-columns: minmax(380px, 35%) 1fr; }
@@ -79,17 +98,32 @@ b { font-weight: 500; }
   .open-text { min-height: 64dvh; }
   .open-poster { padding: 28px var(--m); }
   .open-poster canvas { height: auto; width: min(100%, 520px); }
-  .blueprint-section { grid-template-columns: 1fr; padding: 64px var(--m); }
-  .bp-figure, .bp-key { grid-column: 1; grid-row: auto; }
-  .bp-key { margin-top: 40px; }
-  .grid { grid-template-columns: 1fr 1fr; gap: 56px 16px; }
+  .mapping dl { grid-template-columns: 1fr; }
   .mapping { row-gap: 24px; }
   .mapping dl { grid-template-columns: 1fr; }
   .mapping dd { border-top: 0; padding-top: 0; }
 }
-@media (max-width: 560px) {
-  .grid { grid-template-columns: 1fr; }
-  .gallery figcaption { font-size: 14px; }
+/* tablet: 8 columns */
+@media (max-width: 1023px) {
+  .blueprint-section, .grid, .gallery-head { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .blueprint-section { padding: 64px var(--m); }
+  .bp-intro { grid-column: 1 / -1; text-align: left; }
+  .bp-figure { grid-column: 1 / span 5; align-self: start; }
+  .bp-legend { grid-column: 6 / span 3; grid-template-columns: 1fr; margin-top: 0; gap: 18px; font-size: 13px; }
+  .gallery .poster { grid-column: span var(--s8, 4); }
+  .gallery-head h2 { grid-column: 1 / -1; margin-bottom: 8px; }
+  .gallery-note { grid-column: 1 / -1; }
+  .grid { gap: 56px 16px; }
+}
+/* mobile: 4 columns */
+@media (max-width: 600px) {
+  .blueprint-section, .grid, .gallery-head { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 12px; }
+  .bp-figure { grid-column: 1 / -1; }
+  .bp-legend { grid-column: 1 / -1; margin-top: 32px; grid-template-columns: 1fr; gap: 0; }
+  .bp-legend li { padding: 14px 0; border-top: 1px solid #222; }
+  .gallery .poster { grid-column: span var(--s4, 4); }
+  .gallery figcaption { font-size: 13px; }
+  .gallery figcaption small { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
 

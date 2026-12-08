@@ -1,0 +1,53 @@
+name: Deploy the gallery API (Cloudflare Workers + D1, free plan)
+
+# Runs only once the gallery is set up (docs/GALLERY.md): repository variable
+# GALLERY_ENABLED = true, and the secrets CLOUDFLARE_API_TOKEN,
+# CLOUDFLARE_ACCOUNT_ID, GALLERY_ADMIN_TOKEN and GALLERY_IP_SALT.
+# No secret is ever written to the site.
+on:
+  push:
+    branches: [main]
+    paths: ["gallery-api/**", ".github/workflows/gallery-api.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gallery-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.GALLERY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gallery-api
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Find or create the D1 database
+        run: |
+          id=$(npx --yes wrangler@4 d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const db=JSON.parse(s).find(d=>d.name==="album-poster-gallery");process.stdout.write(db?db.uuid:"")})')
+          if [ -z "$id" ]; then
+            npx --yes wrangler@4 d1 create album-poster-gallery
+            id=$(npx --yes wrangler@4 d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{process.stdout.write(JSON.parse(s).find(d=>d.name==="album-poster-gallery").uuid)})')
+          fi
+          sed -i "s/DATABASE_ID/$id/" wrangler.toml
+      - name: Apply migrations
+        run: npx --yes wrangler@4 d1 migrations apply album-poster-gallery --remote
+      - name: Deploy the worker
+        run: npx --yes wrangler@4 deploy
+      - name: Set the worker's secrets
+        env:
+          ADMIN_TOKEN: ${{ secrets.GALLERY_ADMIN_TOKEN }}
+          IP_SALT: ${{ secrets.GALLERY_IP_SALT }}
+        run: |
+          printf '%s' "$ADMIN_TOKEN" | npx --yes wrangler@4 secret put ADMIN_TOKEN
+          printf '%s' "$IP_SALT" | npx --yes wrangler@4 secret put IP_SALT

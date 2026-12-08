@@ -101,9 +101,10 @@ export function monthFromHistory(streams, { year, month, timeZone, files } = {})
     tracks.set(tk, t)
     if (!s.album) { noAlbum++; continue }
     const ak = `${s.album}␟${s.artist}`
-    const a = albums.get(ak) ?? { title: s.album, artist: s.artist, ms: 0, plays: 0, days: new Set(), tracks: new Map() }
+    const a = albums.get(ak) ?? { title: s.album, artist: s.artist, ms: 0, plays: 0, days: new Set(), dayMs: {}, tracks: new Map() }
     a.ms += s.ms; a.plays += play
     if (play) a.days.add(d.day)
+    a.dayMs[d.day] = (a.dayMs[d.day] ?? 0) + s.ms
     a.tracks.set(s.track, (a.tracks.get(s.track) ?? 0) + play)
     albums.set(ak, a)
   }
@@ -114,6 +115,8 @@ export function monthFromHistory(streams, { year, month, timeZone, files } = {})
       minutes: +(a.ms / 60000).toFixed(1),
       plays: a.plays,
       days: [...a.days].sort((x, y) => x - y),
+      // minutes on each day the album was played (exact, from the streams)
+      dayMinutes: Object.fromEntries([...a.days].sort((x, y) => x - y).map((d) => [d, +(a.dayMs[d] / 60000).toFixed(1)])),
       tracksHeard: a.tracks.size,
       favorites: [...a.tracks.entries()].filter(([, n]) => n >= 3).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([title, n]) => ({ title, plays: n, confidence: "derived" })),
       source: "spotify-extended-history",
@@ -125,8 +128,9 @@ export function monthFromHistory(streams, { year, month, timeZone, files } = {})
   imp.playCounts.total = plays
   imp.listeningDuration.minutes = +(totalMs / 60000).toFixed(1)
   imp.genres = [] // the export has no genres: they come from the album reading (MusicBrainz, Deezer)
-  if (noAlbum) imp.notes.push(`${noAlbum} streams have no album in this file (the yearly export does not include albums). Their tracks and artists are counted; their albums are not guessed.`)
-  if (!imp.albums.length && !imp.tracks.length) imp.notes.push("Nothing was played in this month.")
-  imp.notes.push("Favourites are the album's most played tracks (3 plays or more): derived from the history.")
+  // notes are codes; the interface words them in its language
+  if (noAlbum) imp.notes.push({ code: "noAlbum", n: noAlbum })
+  if (!imp.albums.length && !imp.tracks.length) imp.notes.push({ code: "emptyMonth" })
+  imp.notes.push({ code: "favouritesDerived" })
   return imp
 }
