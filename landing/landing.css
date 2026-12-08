@@ -1,7 +1,6 @@
 /* Album Poster — about page.
-   The opening after gencup.art: a black column of upper-case text beside the
-   poster on pale grey. The colour band after albumcolors.com: the page takes
-   one colour of the month's covers, a huge tight title, a hairline frame.
+   Dark from end to end. The opening after gencup.art: a black column of
+   upper-case text beside the poster. The blueprint after GenCup's diagram.
    The posters after GenCup's archive: black, three columns, a number under
    each. One typeface, PP Neue Montreal. */
 @font-face { font-family: "PP Neue Montreal"; src: url("../app/fonts/PPNeueMontreal-Book.otf") format("opentype"); font-weight: 300 400; font-display: swap; }
@@ -9,9 +8,7 @@
 
 :root {
   --black: #0e0e0e;
-  --grey: #ececec;
-  --band: #e9b44c;
-  --band-ink: #2b2112;
+  --grey: #161616;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --font: "PP Neue Montreal", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --m: 20px;
@@ -38,25 +35,17 @@ b { font-weight: 500; }
 .poster canvas { display: block; background: #f2ece1; opacity: 0; transition: opacity 0.8s var(--ease); }
 .poster.ready canvas { opacity: 1; }
 
-/* colour band */
-.colors { background: var(--band); color: var(--band-ink); padding: var(--m); transition: background 0.8s var(--ease), color 0.8s var(--ease); }
-.colors-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
-.colors h1, .year { font-weight: 400; font-size: clamp(48px, 9.6vw, 168px); line-height: 0.79; letter-spacing: -0.05em; }
-.year { text-align: right; }
-.frame { position: relative; margin-top: 28px; border: 1px solid currentColor; padding: 20px 64px 40px 20px; min-height: 92dvh; display: grid; grid-template-rows: auto 1fr auto; gap: 56px; }
-.frame-lede { font-size: 18px; }
-.albums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 24px; align-content: center; }
-.albums li { font-size: clamp(18px, 1.6vw, 22px); line-height: 1; text-transform: uppercase; }
-.albums .chips { display: flex; gap: 6px; margin-top: 14px; }
-.albums .chips button { width: 22px; height: 22px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); transition: transform 0.25s var(--ease); }
-.albums .chips button:hover { transform: scale(1.2); }
-.albums .hex { display: block; margin-top: 10px; font-size: 14px; opacity: 0.7; letter-spacing: 0; }
-.method { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; font-size: 14px; line-height: 1.3; }
-.method span { display: block; margin-bottom: 10px; font-weight: 500; }
-.side-note { position: absolute; right: 18px; top: 50%; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; font: inherit; font-size: 16px; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.side-note:hover { opacity: 0.6; }
-.side-note.left { left: 8px; right: auto; top: auto; bottom: 20px; transform: rotate(180deg); cursor: default; font-size: 12px; }
-.side-note.left:hover { opacity: 1; }
+/* blueprint (after GenCup's): white lines over the poster, the key beside it */
+.blueprint-section { display: grid; grid-template-columns: minmax(380px, 35%) 1fr; gap: 0 var(--m); padding: 96px var(--m); border-top: 1px solid #222; }
+.section-label { grid-column: 1 / -1; margin-bottom: 40px; color: #8a8a8a; text-align: center; }
+.bp-figure { position: relative; margin: 0; grid-column: 2; grid-row: 2; justify-self: center; width: min(56%, calc(80dvh * 297 / 420)); }
+.bp-figure canvas { width: 100%; height: auto; aspect-ratio: 297 / 420; }
+.bp-layer { position: absolute; inset: 0; color: #fff; mix-blend-mode: difference; pointer-events: none; }
+/* with callouts, the drawing reaches past the sheet on both sides (118 mm of 297) */
+.bp-layer.with-labels { left: calc(-118 / 297 * 100%); right: calc(-118 / 297 * 100%); }
+.bp-layer svg { display: block; width: 100%; height: 100%; }
+.bp-key { grid-column: 1; grid-row: 2; align-self: end; display: grid; gap: 22px; max-width: 30em; font-size: 14px; line-height: 1.35; color: #8a8a8a; }
+.bp-key b { display: block; margin-bottom: 6px; color: #fff; }
 
 /* posters */
 .gallery { padding: 0 var(--m) 96px; }
@@ -71,11 +60,11 @@ b { font-weight: 500; }
 .gallery-note { margin-top: 96px; max-width: 40em; color: #8a8a8a; }
 
 /* data → form */
-.mapping { background: var(--grey); color: var(--black); padding: var(--m) var(--m) 96px; display: grid; grid-template-columns: minmax(380px, 35%) 1fr; }
+.mapping { background: var(--grey); color: #fff; padding: var(--m) var(--m) 96px; display: grid; grid-template-columns: minmax(380px, 35%) 1fr; }
 .mapping h2 { font-weight: 500; font-size: 16px; }
 .mapping dl { display: grid; grid-template-columns: 16em 1fr; }
-.mapping dt, .mapping dd { padding: 12px 0; border-top: 1px solid rgba(0, 0, 0, 0.15); }
-.mapping dd { color: #555; }
+.mapping dt, .mapping dd { padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.mapping dd { color: #8a8a8a; }
 
 /* end */
 .end { padding: var(--m) var(--m) 32px; display: grid; gap: 120px; }
@@ -88,8 +77,9 @@ b { font-weight: 500; }
   .open-text { min-height: 64dvh; }
   .open-poster { padding: 28px var(--m); }
   .open-poster canvas { height: auto; width: min(100%, 520px); }
-  .albums, .method { grid-template-columns: 1fr; }
-  .frame { padding-right: 48px; min-height: 0; gap: 40px; }
+  .blueprint-section { grid-template-columns: 1fr; padding: 64px var(--m); }
+  .bp-figure, .bp-key { grid-column: 1; grid-row: auto; }
+  .bp-key { margin-top: 40px; }
   .grid { grid-template-columns: 1fr 1fr; gap: 56px 16px; }
   .mapping { row-gap: 24px; }
   .mapping dl { grid-template-columns: 1fr; }

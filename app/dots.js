@@ -65,7 +65,7 @@ export function dots(stage) {
       }
     }
     paths.forEach((p, lv) => {
-      ctx.fillStyle = `rgba(0,0,0,${0.13 + (lv / (LEVELS - 1)) * 0.32})`
+      ctx.fillStyle = `rgba(255,255,255,${0.09 + (lv / (LEVELS - 1)) * 0.3})`
       ctx.fill(p)
     })
     return trail.length > 0

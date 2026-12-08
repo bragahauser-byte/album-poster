@@ -118,29 +118,31 @@ Observado em 07/12/2026.
 - A lista de álbuns aparece em caixa alta, com o código hexadecimal de cada cor.
 - Há textos verticais nas laterais ("REFRESH TO CHANGE COLOR").
 
-**Na página de entrada:**
-1. A abertura do GenCup, com o pôster renderizado ao vivo.
-2. A faixa do Album Colors: ela toma um pigmento das capas do mês, e um clique troca o pigmento.
+**Na página de entrada (v0.2, toda escura):**
+1. A abertura do GenCup, com o pôster renderizado ao vivo sobre o preto.
+2. O blueprint do GenCup: o pôster com o diagrama de como os dados o construíram, em branco com `mix-blend-mode: difference`, chamadas em monoespaçada fora da folha e a legenda ao lado. (A faixa colorida do Album Colors saiu.)
 3. O arquivo preto do GenCup: seis pôsteres ao vivo do mesmo mês.
 4. A tabela "dados → forma" e o fim, com a chamada em tamanho de título.
 
 ### Editor: a lógica do Figma Make
 
-- **Coluna de controles:** branca, à esquerda, separada do resto por uma linha de 1 px.
+- **Tema:** escuro em tudo (`#0e0e0e`, campos `#1b1b1b`, texto `#f2f2f2`). O ligado é branco com texto preto.
+- **Primeiro passo:** "Add an album", uma busca por nome. Tudo o mais é opcional e começa fechado.
+- **Coluna de controles:** escura, à esquerda, separada do resto por uma linha de 1 px.
   - Cada grupo é uma linha: um índice pequeno e cinza, o título em Medium de 14 px e a seta.
   - Sem cartões e sem sombras.
 - **Hierarquia:** vem do peso (Book × Medium), do tamanho (30 px nos números de Your Music, contra 11 px em caixa alta nos rótulos) e do entrelinhamento.
   - Títulos com entrelinha de 1,2; notas com 1,5.
-- **Controles:**
+- **Controles (valores da v0.1, hoje invertidos no escuro):**
   - planos, com fundo `#f3f3f3` e raio 8;
   - um único preto para o que está ligado: mês, dias, família, interruptor, Export;
   - sliders com trilho de 2 px e polegar preto de 14 px.
-- **Área do pôster:** cinza muito claro (`#f3f3f1`) com uma grade de pontos a cada 18 px.
+- **Área do pôster:** quase preta (`#131313`) com uma grade de pontos brancos a cada 18 px.
   - Onde o mouse passa, os pontos crescem e uma onda curta corre a partir do caminho do mouse.
   - Ela só é desenhada enquanto algo se move, e desliga com movimento reduzido.
   - Dois brilhos muito fracos com as cores da paleta lembram a faixa do Album Colors.
-- **Barra de ferramentas:** uma ilha branca flutuante no pé do palco.
-- **Celular:** o pôster fica no topo e os controles vão para uma folha inferior branca, com abas.
+- **Barra de ferramentas:** uma ilha escura flutuante no pé do palco, com o botão Blueprint.
+- **Celular:** o pôster fica no topo e os controles vão para uma folha inferior escura, com abas.
 
 ### Tipografia
 

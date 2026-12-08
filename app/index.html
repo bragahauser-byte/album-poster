@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Album Poster — prototype</title>
   <meta name="description" content="A generative graphic design tool: a month of listening becomes a poster of floating ink. Working prototype; the product name is not decided yet.">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0e0e0e">
+  <meta name="color-scheme" content="dark">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,6 +18,7 @@
           <a class="back-link meta" href="../">← About</a>
           <h1>Album Poster</h1>
           <p class="meta">Working title · prototype v<span id="algo"></span></p>
+          <p class="summary" id="summary"></p>
         </div>
         <p class="demo-flag" id="demoFlag"><span class="dot"></span>Demonstration data: invented albums</p>
         <nav class="tabs" id="tabs" aria-label="Control groups"></nav>
@@ -33,6 +35,7 @@
         <div class="poster-frame" id="posterFrame">
           <canvas id="posterA" aria-label="Generated poster"></canvas>
           <canvas id="posterB" aria-hidden="true"></canvas>
+          <div class="blueprint-layer" id="blueprint" hidden></div>
         </div>
       </div>
       <div class="stage-info meta" id="stageInfo"></div>
@@ -42,6 +45,7 @@
         <button class="tool label" id="zoomReal" title="Approximate physical size of the A3 sheet">1:1</button>
         <button class="tool" id="zoomIn" aria-label="Zoom in">+</button>
         <span class="sep"></span>
+        <button class="tool label" id="blueprintBtn" aria-pressed="false" title="Show how the data built the poster">Blueprint</button>
         <button class="tool label" id="variation">Variation</button>
         <button class="tool label" id="compareBtn" aria-pressed="false" title="Compare with a kept version">Compare</button>
         <button class="tool label primary" id="quickExport">Export</button>

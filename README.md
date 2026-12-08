@@ -1,8 +1,8 @@
 # album-poster
 
-> **Protótipo funcional (v0.1.0).** Uma ferramenta web de design gráfico generativo: o mês de escuta de uma pessoa vira um pôster de tinta flutuante. `album-poster` é um nome técnico provisório; o nome do produto ainda não foi escolhido.
+> **Protótipo funcional (v0.2.0).** Uma ferramenta web de design gráfico generativo: o mês de escuta de uma pessoa vira um pôster de tinta flutuante. `album-poster` é um nome técnico provisório; o nome do produto ainda não foi escolhido.
 
-Não é uma retrospectiva de streaming. É uma ferramenta para criar um objeto gráfico. A pessoa informa os álbuns que ouviu num mês e, se quiser, as faixas favoritas, as reproduções, o tempo de escuta e os dias. O sistema trata isso como os gestos de quem faz suminagashi:
+Não é uma retrospectiva de streaming. É uma ferramenta para criar um objeto gráfico. A pessoa escreve o nome dos álbuns que ouviu num mês; a capa empresta as cores e o consenso sobre a música (gênero, andamento, volume, duração das faixas) decide a forma. Se quiser, informa também as faixas favoritas, as reproduções, o tempo de escuta e os dias. O sistema trata isso como os gestos de quem faz suminagashi:
 - cada sessão de escuta pinga tinta na água, com as cores do álbum;
 - cada semana de música faz a superfície vibrar;
 - no fim, o papel recebe o que ficou.
@@ -33,18 +33,21 @@ npm test
 
 ## O que o protótipo faz
 
+- **Tudo escuro**, na entrada e no editor. O pôster é a única cor da página.
 - **Editor em dois territórios:**
-  - à esquerda, um painel de controles em oito grupos: Your Music / Period, Albums, Listening Data, Color, Flow, Texture, Composition e Export;
+  - à esquerda, um painel com sete grupos: Albums (sempre o primeiro, com a busca por nome), Month, Form, Colour & Paper, Texture, Composition e Export. Só Albums começa aberto; o resto é opcional;
   - à direita, o pôster A3 grande, com zoom e aproximação do tamanho real.
 - **Três álbuns de demonstração**, inventados e identificados como tal na interface.
-- **Álbuns:** adicionar, editar, remover e reordenar (arrastando ou com setas). A ordem é a preferência.
+- **Adicionar álbum pelo nome:** a busca usa a API pública do Deezer (álbum, faixas, BPM e volume) e as tags do MusicBrainz (o consenso dos ouvintes sobre o gênero). Daí sai a leitura de cada álbum: calmo ↔ agitado, melancólico ↔ alegre, faixas curtas ou longas. A leitura aparece no cartão e pode ser corrigida com dois sliders.
+- **Blueprint, como o do GenCup:** cada célula do pôster é um dia do mês; cada álbum penteia a água a partir do seu lado (linhas mais fortes e frequentes quanto mais agitado, subindo se alegre, descendo se melancólico); favoritas são gols com campo de gravidade; dois álbuns na mesma semana cortam uma costura quando as capas contrastam e se fundem quando concordam. O botão Blueprint sobrepõe esse diagrama ao pôster.
+- **Álbuns:** adicionar pela busca ou à mão, editar, remover e reordenar (arrastando ou com setas). A ordem é a preferência.
 - **Dados de escuta por álbum:** reproduções, minutos, faixas, dias do mês num calendário e faixas favoritas. Tudo é opcional, e o que falta é estimado e avisado.
-- **Paleta:** extraída de uma capa enviada pela pessoa, com k-means em OKLab e processamento local. A capa nunca aparece no pôster nem é guardada. A paleta também pode ser editada à mão.
-- **Três famílias de expressão do mesmo motor:** Flow / Ribbon, Interference / Rings e Cloud / Diffusion.
+- **Paleta:** extraída da capa do álbum encontrado (ou de uma capa enviada pela pessoa), com k-means em OKLab e processamento local. A capa nunca aparece no pôster nem é guardada. A paleta também pode ser editada à mão.
+- **Forma:** From the music (padrão: cada álbum move a água do seu jeito: agitado penteia, rítmico vibra, calmo respira) ou uma das três famílias fixas: Flow / Ribbon, Interference / Rings e Cloud / Diffusion.
 - **Semente determinística e variações:** os mesmos dados, a mesma semente e a mesma versão geram o mesmo pôster.
 - **Exportação:** PNG A3 a 300 DPI (3508 × 4961), PNG de tela, SVG vetorial (sem textura) e a receita em JSON, que pode ser reaberta.
 - **Responsivo:** no celular, o pôster fica em destaque e os controles vão para uma folha inferior.
-- **Privacidade:** tudo roda no navegador, e os dados ficam no `localStorage` do aparelho. Nada é enviado.
+- **Privacidade:** tudo roda no navegador, e os dados ficam no `localStorage` do aparelho. Só o nome buscado sai do aparelho, para o Deezer e o MusicBrainz. A capa é lida para tirar as cores e nunca é desenhada nem guardada.
 
 ## Documentação
 
@@ -66,10 +69,12 @@ app/
   index.html, style.css, main.js   editor
   render-worker.js                 renderização fora da thread principal (Web Worker)
   demo-data.js                     três álbuns inventados (demonstração)
+  lookup.js                        busca por nome: Deezer (JSONP) e MusicBrainz
   engine/
     rng.js       fluxos pseudoaleatórios semeados
     marble.js    superfície de marmorização: gota, pente, onda, sopro
-    compose.js   dados do mês → partitura de gestos
+    compose.js   dados do mês → partitura de gestos e blueprint
+    character.js consenso sobre o álbum → energia, humor, gesto
     render.js    papel: camadas, sangramento, borda, grão, poros; PNG e SVG
     palette.js   OKLab, extração de paleta
   fonts/         PP Neue Montreal (Book e Medium)

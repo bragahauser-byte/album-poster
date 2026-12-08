@@ -1,6 +1,22 @@
 # Sistema generativo
 
-> Algoritmo `0.1.0`, implementado em `app/engine/` e testado em `test/compose.test.mjs`.
+> Algoritmo `0.2.0`, implementado em `app/engine/` e testado em `test/compose.test.mjs` e `test/blueprint.test.mjs`.
+
+## 0.2.0: o blueprint
+
+Inspirado no diagrama do GenCup (linhas dos times, gol, campo de gravidade, cada célula é uma fatia do jogo, densidade do pincel = drama).
+
+| GenCup | Album Poster |
+|---|---|
+| cada célula é uma fatia do jogo | o caminho padrão (`calendar`) divide a folha numa grade de 7 colunas: cada célula é um dia do mês, e as gotas da sessão caem na célula do seu dia |
+| linhas do time da casa / visitante | cada álbum tem um lado (esquerda, direita, topo, base, diagonais) e penteia a água a partir dele nas semanas em que tocou. Energia → número e força dos traços; humor → inclinação (alegre sobe, melancólico desce); energia baixa → faixa larga e suave |
+| gol + campo de gravidade | cada faixa favorita é um gol: núcleo saturado e um vórtice (`gravity`) que gira a água ao redor |
+| tentativa no alvo | cada gota marcada como cruz no blueprint |
+| densidade do pincel = drama | minutos da semana multiplicam a força de todos os gestos |
+
+Além disso: as **ondas** da semana têm comprimento proporcional à duração média das faixas; dois álbuns na mesma semana cortam uma **costura** (`seam`, pente fino) quando a distância OKLab entre as capas passa de 0,22, ou se **fundem** (`merge`, vórtice) quando as capas concordam. O humor ordena as tintas (a mais luminosa abre os álbuns alegres) e, nos melancólicos, deixa mais anéis de água limpa.
+
+A leitura do álbum (`character.js`) combina o gênero do Deezer e as tags do MusicBrainz (uma tabela de ~80 gêneros com energia, humor e gesto), as tags de humor (melancholic, happy…), o BPM médio (peso 0,35), o volume médio (0,2) e a duração das faixas. Sem nada disso, vale 0,5 e nada é declarado.
 
 A arte é consequência dos dados. Toda decisão do pôster vem de um dado de entrada ou de um fluxo pseudoaleatório semeado por `(semente, assunto da decisão)`.
 

@@ -1,5 +1,6 @@
 // DEMONSTRATION DATA. The three albums, artists, tracks and numbers below are
-// invented to show the editor working; they do not describe real records.
+// invented to show the editor working; they do not describe real records,
+// and their genres and readings are invented too.
 // Their palettes stand in for colours that would be extracted from covers the
 // person provides (no cover is included in this repository).
 export const DEMO_RECIPE = {
@@ -14,6 +15,7 @@ export const DEMO_RECIPE = {
         title: "Salt Hours",
         artist: "Harbour Lights (demo)",
         tracks: 11,
+        character: { genre: "dream pop", energy: 0.36, valence: 0.44, length: 262, gesture: "breath", sources: ["demo"] },
         plays: 46,
         minutes: 212,
         days: [2, 3, 5, 9, 10, 14, 16, 21, 22, 23, 28],
@@ -31,6 +33,7 @@ export const DEMO_RECIPE = {
         title: "Ochre Season",
         artist: "Lia Moreno (demo)",
         tracks: 9,
+        character: { genre: "alternative rock", energy: 0.78, valence: 0.34, length: 214, gesture: "comb", sources: ["demo"] },
         plays: 21,
         minutes: 96,
         days: [6, 7, 12, 13, 19, 20],
@@ -48,6 +51,7 @@ export const DEMO_RECIPE = {
         title: "Night Ferry Tapes",
         artist: "Tide Tables (demo)",
         tracks: 14,
+        character: { genre: "house", energy: 0.72, valence: 0.74, length: 371, gesture: "rings", sources: ["demo"] },
         plays: 12,
         minutes: 58,
         days: [17, 25, 26, 29],

@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Album Poster — a month of listening, floated on water</title>
-  <meta name="description" content="A generative graphic design tool: the albums of one month become a poster of floating ink. Runs in your browser; nothing is sent anywhere. Working title, prototype.">
+  <meta name="description" content="A generative graphic design tool: type the albums of your month; their covers lend the colours and their music decides the form of a poster of floating ink. Working title, prototype.">
+  <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0e0e0e">
   <link rel="preload" href="app/fonts/PPNeueMontreal-Book.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="landing/landing.css">
@@ -12,61 +13,65 @@
 <body>
   <section class="open">
     <div class="open-text">
-      <p class="intro"><b>ALBUM POSTER.</b> A MONTH OF LISTENING BECOMES A POSTER OF FLOATING INK. COMBINING MUSIC, CODE AND GRAPHIC DESIGN.</p>
+      <p class="intro"><b>ALBUM POSTER.</b> A MONTH OF LISTENING BECOMES A POSTER OF FLOATING INK. TYPE THE NAME OF AN ALBUM: ITS COVER LENDS THE COLOURS, ITS MUSIC DECIDES THE FORM. COMBINING MUSIC, CODE AND GRAPHIC DESIGN.</p>
       <p class="by">WORKING TITLE · PROTOTYPE V<span data-algo>0.1.0</span></p>
       <ul class="links">
         <li><a href="app/">→ OPEN THE EDITOR</a></li>
+        <li><a href="#blueprint">→ BLUEPRINT</a></li>
         <li><a href="#posters">→ SEE THE POSTERS</a></li>
         <li><a href="https://github.com/bragahauser-byte/album-poster">→ SOURCE</a></li>
       </ul>
     </div>
-    <figure class="open-poster poster" data-family="flow" data-seed="1107">
+    <figure class="open-poster poster" data-family="auto" data-seed="1107">
       <canvas aria-label="Poster generated live from the three demonstration albums"></canvas>
     </figure>
   </section>
 
-  <section class="colors" id="colors">
-    <header class="colors-head">
-      <h1>ALBUM POSTER<br>OF THE MONTH</h1>
-      <p class="year" data-month>NOV<br>2026</p>
-    </header>
-    <div class="frame">
-      <p class="frame-lede">THE COVERS LEND THE COLOUR. THE MUSIC DECIDES THE FORM.</p>
-      <ol class="albums" id="albumList"></ol>
-      <ol class="method">
-        <li><span>01 DROP</span>EVERY LISTENING SESSION DROPS INK ON A TRAY OF WATER. THE DAYS YOU LISTENED SET WHERE AND WHEN.</li>
-        <li><span>02 VIBRATE</span>EVERY WEEK OF MUSIC MAKES THE SURFACE MOVE. ALBUMS WITH MORE TRACKS VIBRATE FINER.</li>
-        <li><span>03 PRINT</span>A SHEET OF PAPER TAKES WHAT IS LEFT. A3, 300 DPI, READY TO PRINT.</li>
-      </ol>
-      <button class="side-note" id="recolor" type="button">CLICK TO CHANGE COLOR</button>
-      <p class="side-note left">DEMO ALBUMS ARE INVENTED</p>
-    </div>
+  <section class="blueprint-section" id="blueprint">
+    <p class="section-label">BLUEPRINT</p>
+    <figure class="bp-figure poster" data-family="auto" data-seed="1107">
+      <canvas aria-label="The demonstration poster"></canvas>
+      <div class="bp-layer" id="blueprintLayer"></div>
+    </figure>
+    <ol class="bp-key">
+      <li><b>EACH CELL IS A DAY</b>THE SHEET IS THE MONTH'S CALENDAR. EVERY LISTENING SESSION DROPS INK IN ITS DAY.</li>
+      <li><b>ALBUM LINES</b>EACH ALBUM COMBS THE WATER FROM ITS OWN SIDE. AGITATED MUSIC COMBS HARD AND OFTEN; JOYFUL LINES RISE, MELANCHOLIC ONES SINK.</li>
+      <li><b>GOAL · GRAVITY FIELD</b>A FAVOURITE TRACK IS A GOAL: A SATURATED CORE AND A FIELD THAT TURNS THE WATER AROUND IT.</li>
+      <li><b>SEAM OR MERGE</b>TWO ALBUMS IN THE SAME WEEK: COVERS THAT CONTRAST CUT A SEAM; COVERS THAT AGREE MELT TOGETHER.</li>
+      <li><b>WAVES</b>EVERY WEEK THE MUSIC VIBRATES THE SURFACE. LONG SONGS MAKE LONG WAVES.</li>
+      <li><b>BRUSH DENSITY = DRAMA</b>THE MORE YOU LISTENED THAT WEEK, THE STRONGER EVERY GESTURE.</li>
+    </ol>
   </section>
 
   <section class="gallery" id="posters">
     <p class="ticker" aria-hidden="true"><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span><span>EVERY MONTH A NEW POSTER ↓</span></p>
     <div class="grid">
-      <figure class="poster" data-family="flow" data-seed="1107"><canvas aria-label="Flow / Ribbon, seed 1107"></canvas><figcaption><b>#01</b> FLOW / RIBBON · SEED 1107</figcaption></figure>
+      <figure class="poster" data-family="auto" data-seed="1107"><canvas aria-label="From the music, seed 1107"></canvas><figcaption><b>#01</b> FROM THE MUSIC · SEED 1107</figcaption></figure>
       <figure class="poster" data-family="rings" data-seed="1107"><canvas aria-label="Interference / Rings, seed 1107"></canvas><figcaption><b>#02</b> INTERFERENCE / RINGS · SEED 1107</figcaption></figure>
       <figure class="poster" data-family="cloud" data-seed="1107"><canvas aria-label="Cloud / Diffusion, seed 1107"></canvas><figcaption><b>#03</b> CLOUD / DIFFUSION · SEED 1107</figcaption></figure>
-      <figure class="poster" data-family="flow" data-seed="4411"><canvas aria-label="Flow / Ribbon, seed 4411"></canvas><figcaption><b>#04</b> FLOW / RIBBON · SEED 4411</figcaption></figure>
+      <figure class="poster" data-family="flow" data-seed="4411" data-path="diagonal"><canvas aria-label="Flow / Ribbon on the diagonal, seed 4411"></canvas><figcaption><b>#04</b> FLOW / RIBBON · DIAGONAL · SEED 4411</figcaption></figure>
       <figure class="poster" data-family="rings" data-seed="2906"><canvas aria-label="Interference / Rings, seed 2906"></canvas><figcaption><b>#05</b> INTERFERENCE / RINGS · SEED 2906</figcaption></figure>
       <figure class="poster" data-family="cloud" data-seed="7350"><canvas aria-label="Cloud / Diffusion, seed 7350"></canvas><figcaption><b>#06</b> CLOUD / DIFFUSION · SEED 7350</figcaption></figure>
     </div>
-    <p class="gallery-note">THE SAME MONTH AND THE SAME THREE ALBUMS. ONLY THE FAMILY AND THE SEED CHANGE. SAME DATA, SEED AND VERSION ALWAYS GIVE THE SAME POSTER.</p>
+    <p class="gallery-note">THE SAME MONTH AND THE SAME THREE (INVENTED) ALBUMS. ONLY THE FORM AND THE SEED CHANGE. SAME DATA, SEED AND VERSION ALWAYS GIVE THE SAME POSTER.</p>
   </section>
 
   <section class="mapping">
     <h2>DATA → FORM</h2>
     <dl>
-      <dt>DAYS YOU LISTENED</dt><dd>Where each drop falls and when it enters</dd>
+      <dt>GENRE</dt><dd>What listeners agree the album is (MusicBrainz tags, Deezer genre): how it moves the water</dd>
+      <dt>ENERGY</dt><dd>Calm to agitated, from the genre, the tempo and the loudness: how hard and how often its lines comb</dd>
+      <dt>MOOD</dt><dd>Melancholic to joyful: lines sink or rise; which colour of the cover leads; how much bare water between rings</dd>
+      <dt>SONG LENGTH</dt><dd>The length of the album's waves</dd>
+      <dt>DAYS YOU LISTENED</dt><dd>The cell each drop falls in</dd>
       <dt>MINUTES</dt><dd>The size of each drop; how much of the sheet the ink covers</dd>
       <dt>PLAYS PER TRACK</dt><dd>How many rings a drop carries</dd>
-      <dt>FAVOURITE TRACKS</dt><dd>The most saturated cores</dd>
+      <dt>FAVOURITE TRACKS</dt><dd>Goals: the most saturated cores, with a gravity field</dd>
       <dt>MINUTES IN A WEEK</dt><dd>The strength of that week's waves and strokes</dd>
       <dt>NUMBER OF TRACKS</dt><dd>The frequency of the album's wave</dd>
       <dt>ORDER OF PREFERENCE</dt><dd>The first album runs through the centre</dd>
       <dt>COVER</dt><dd>The palette, read on your device; the cover itself never appears</dd>
+      <dt>TWO COVERS IN ONE WEEK</dt><dd>A seam where they contrast, a merge where they agree</dd>
       <dt>SEED</dt><dd>A variation of the same month</dd>
     </dl>
   </section>
@@ -74,8 +79,8 @@
   <footer class="end">
     <a class="end-cta" href="app/">→ MAKE YOUR POSTER</a>
     <div class="end-notes">
-      <p>RUNS ENTIRELY IN YOUR BROWSER. ALBUMS, NUMBERS AND COVERS STAY ON YOUR DEVICE.</p>
-      <p>REFERENCES: GENCUP BY ZEH FERNANDES, ALBUM COLORS OF THE YEAR, SUMINAGASHI, MATHEMATICAL MARBLING (LU, JAFFER ET AL., 2012). NO THIRD-PARTY ARTWORK OR COVER IS USED. TYPE: PP NEUE MONTREAL. NON-COMMERCIAL PROJECT.</p>
+      <p>RUNS IN YOUR BROWSER. ONLY THE NAME YOU SEARCH GOES OUT, TO DEEZER AND MUSICBRAINZ. YOUR NUMBERS STAY ON YOUR DEVICE; COVERS ARE READ FOR THEIR COLOURS AND NEVER KEPT.</p>
+      <p>REFERENCES: GENCUP BY ZEH FERNANDES (THE BLUEPRINT), ALBUM COLORS OF THE YEAR, SUMINAGASHI, MATHEMATICAL MARBLING (LU, JAFFER ET AL., 2012). DATA: DEEZER AND MUSICBRAINZ. NO THIRD-PARTY ARTWORK OR COVER IS SHOWN. TYPE: PP NEUE MONTREAL. NON-COMMERCIAL PROJECT.</p>
     </div>
   </footer>
 
