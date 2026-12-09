@@ -1,166 +1,184 @@
-// DEMONSTRATION POSTERS for the gallery. Every album, artist and track below
-// is invented ("(demo)" in each name); none describes a real record or a real
-// person's listening. Each month is built to test a different situation of
-// the engine: few or many albums, listening early or late in the month,
-// steady or in bursts, months without dates or without counts, light and
-// dark covers, near and far palettes. The posters are rendered live by the
-// real engine (compose.js), never stored as pictures.
+// THE COLLECTION: twelve posters, twelve listeners. Every album below is a
+// real record: title, artist, release year and track count checked against
+// the catalogue (Deezer) and published track listings. The listeners are
+// imagined: each month of listening is written to portray a musical identity
+// (who plays what, how often, on which days), so the engine has something
+// true to the music to answer to. Nobody's real listening is described.
+//
+// Colours: each palette is what the app's own reading of the album's cover
+// gives (lookup.js → extractPalette): colour proportions only. No cover,
+// photograph or artwork is stored or reproduced. Character (genre, energy,
+// valence, song length) is the same catalogue reading the editor makes.
+// The posters are rendered live by the real engine (compose.js), never
+// stored as pictures.
 
 const P = (...pairs) => pairs.map(([hex, weight]) => ({ hex, weight }))
 const range = (a, b, step = 1) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step)
-let n = 0
-const A = (title, artist, palette, listen = {}) => ({ id: `g${++n}`, demo: true, title, artist: `${artist} (demo)`, palette, ...listen })
 const fav = (title, plays) => ({ title, plays })
+const C = (genre, energy, valence, length, gesture) => ({ genre, energy, valence, length, gesture, sources: ["catalogue"] })
+
+// the records, as the catalogue gives them
+const R = {
+  newAbnormal: { title: "The New Abnormal", artist: "The Strokes", released: 2020, tracks: 9, palette: P(["#5494A3", .31], ["#C8BB8E", .25], ["#4C6064", .21], ["#B48149", .13], ["#1F272A", .1]), character: C("indie rock", .74, .52, 301, "comb") },
+  am: { title: "AM", artist: "Arctic Monkeys", released: 2013, tracks: 12, palette: P(["#0A1214", .84], ["#9FA1A2", .05], ["#D6D7D8", .04], ["#313638", .04], ["#65696A", .04]), character: C("indie rock", .61, .51, 209, "comb") },
+  romance: { title: "Romance", artist: "Fontaines D.C.", released: 2024, tracks: 11, palette: P(["#257BBB", .29], ["#81AEB9", .27], ["#F06279", .2], ["#FB98C2", .15], ["#994A45", .09]), character: C("rock", .68, .47, 202, "comb") },
+  darkSide: { title: "The Dark Side of the Moon", artist: "Pink Floyd", released: 1973, tracks: 10, palette: P(["#010101", .89], ["#000000", .05], ["#4E4F59", .03], ["#7BB275", .02], ["#EA5828", .01]), character: C("progressive", .52, .52, 257, "comb") },
+  rumours: { title: "Rumours", artist: "Fleetwood Mac", released: 1977, tracks: 11, palette: P(["#FDFBE9", .69], ["#141519", .11], ["#C9CAC8", .09], ["#44464B", .06], ["#8D8F90", .05]), character: C("rock", .6, .53, 217, "comb") },
+  cartola: { title: "Cartola", artist: "Cartola", released: 1976, tracks: 12, palette: P(["#0F1216", .43], ["#E7E2D9", .18], ["#6E6459", .14], ["#403938", .13], ["#978A7A", .11]), character: C("samba", .6, .88, 176, "rings") },
+  dePeNoChao: { title: "De Pé no Chão", artist: "Beth Carvalho", released: 1978, tracks: 12, palette: P(["#67413F", .22], ["#BB8C53", .22], ["#261815", .22], ["#986043", .2], ["#C8BCA6", .14]), character: C("samba", .61, .88, 179, "rings") },
+  clube: { title: "Clube da Esquina", artist: "Milton Nascimento & Lô Borges", released: 1972, tracks: 21, palette: P(["#C0A474", .35], ["#6C7651", .19], ["#575B40", .18], ["#8F9169", .15], ["#3F3C2B", .13]), character: C("mpb", .42, .61, 184, "breath") },
+  acabouChorare: { title: "Acabou Chorare", artist: "Novos Baianos", released: 1972, tracks: 10, palette: P(["#3B3C3E", .33], ["#555850", .21], ["#A6AB9C", .17], ["#758072", .17], ["#E9EBE7", .11]), character: C("mpb", .51, .67, 237, "breath") },
+  africaBrasil: { title: "África Brasil", artist: "Jorge Ben", released: 1976, tracks: 11, palette: P(["#0B1D17", .55], ["#D1C56A", .18], ["#2F342B", .13], ["#839A54", .08], ["#5A643B", .07]), character: C("mpb", .61, .64, 221, "breath") },
+  racional: { title: "Racional Vol. 1", artist: "Tim Maia", released: 1975, tracks: 9, palette: P(["#F3F3F3", .3], ["#3A495C", .25], ["#DCD3B2", .17], ["#706F6C", .16], ["#B6A594", .12]), character: C("mpb", .53, .67, 220, "breath") },
+  caju: { title: "CAJU", artist: "Liniker", released: 2024, tracks: 14, palette: P(["#96A7AE", .28], ["#AB423B", .27], ["#1D120D", .23], ["#60433E", .14], ["#CCC6B8", .08]), character: C("mpb", .43, .6, 296, "breath") },
+  milCoisas: { title: "Mil Coisas Invisíveis", artist: "Tim Bernardes", released: 2022, tracks: 15, palette: P(["#0C753B", .34], ["#FCFDFA", .29], ["#B0B8A7", .21], ["#9A9C88", .11], ["#7B7D67", .05]), character: C("folk", .4, .58, 233, "breath") },
+  actualLife3: { title: "Actual Life 3", artist: "Fred again..", released: 2022, tracks: 13, palette: P(["#1B38BA", .37], ["#081788", .23], ["#0D2DA6", .21], ["#2150C8", .16], ["#237BDB", .03]), character: C("electronic", .69, .63, 188, "rings") },
+  inWaves: { title: "In Waves", artist: "Jamie xx", released: 2024, tracks: 12, palette: P(["#898989", .33], ["#6A6A6A", .28], ["#4B4B4B", .17], ["#A8A8A8", .16], ["#F9F9F9", .06]), character: C("house", .71, .63, 224, "rings") },
+  ram: { title: "Random Access Memories", artist: "Daft Punk", released: 2013, tracks: 13, palette: P(["#0A0D0E", .79], ["#A2ADC0", .06], ["#7C777C", .05], ["#433C3C", .05], ["#DEDBC0", .05]), character: C("electronic", .63, .71, 343, "rings") },
+  brat: { title: "BRAT", artist: "Charli XCX", released: 2024, tracks: 15, palette: P(["#8BCF00", .94], ["#416103", .02], ["#1A2702", .02], ["#050703", .01], ["#75AE02", .01]), character: C("electro", .74, .68, 166, "rings") },
+  hmhas: { title: "HIT ME HARD AND SOFT", artist: "Billie Eilish", released: 2024, tracks: 10, palette: P(["#0B1119", .37], ["#0B1C2F", .28], ["#11304A", .16], ["#595D58", .12], ["#81857A", .07]), character: C("pop", .6, .63, 263, "rings") },
+  sos: { title: "SOS", artist: "SZA", released: 2022, tracks: 23, palette: P(["#041028", .25], ["#3B6282", .25], ["#1E4465", .24], ["#0B2845", .24], ["#7F96AA", .03]), character: C("r&b", .52, .61, 177, "breath") },
+  blonde: { title: "Blonde", artist: "Frank Ocean", released: 2016, tracks: 17, palette: P(["#E3E5E5", .64], ["#5F5854", .18], ["#41281F", .07], ["#201310", .07], ["#A7765F", .04]), character: C("neo soul", .47, .61, 212, "breath") },
+  damn: { title: "DAMN.", artist: "Kendrick Lamar", released: 2017, tracks: 14, palette: P(["#71404C", .36], ["#DEDEEB", .27], ["#35282F", .19], ["#BCBAC5", .12], ["#D82A29", .07]), character: C("hip hop", .68, .55, 235, "comb") },
+  cmiygl: { title: "CALL ME IF YOU GET LOST", artist: "Tyler, The Creator", released: 2021, tracks: 16, palette: P(["#FEFEFD", .71], ["#DFD9BF", .19], ["#B8B49C", .07], ["#918377", .02], ["#734B43", .01]), character: C("hip hop", .69, .56, 198, "comb") },
+  folklore: { title: "folklore", artist: "Taylor Swift", released: 2020, tracks: 16, palette: P(["#A0A0A0", .27], ["#848484", .24], ["#C4C4C4", .22], ["#EAEAEA", .17], ["#5A5A5A", .1]), character: C("pop", .59, .63, 238, "rings") },
+  punisher: { title: "Punisher", artist: "Phoebe Bridgers", released: 2020, tracks: 11, palette: P(["#0A1F32", .49], ["#181720", .28], ["#690E1F", .11], ["#45131F", .07], ["#8A1520", .04]), character: C("indie rock", .47, .47, 222, "breath") },
+  onceTwice: { title: "Once Twice Melody", artist: "Beach House", released: 2022, tracks: 18, palette: P(["#F5F5F5", .48], ["#F0EFED", .4], ["#E5D7A5", .06], ["#C7AC6C", .04], ["#A5833C", .03]), character: C("alternative rock", .7, .42, 282, "comb") },
+  motomami: { title: "MOTOMAMI", artist: "ROSALÍA", released: 2022, tracks: 16, palette: P(["#FEFDFD", .59], ["#DEB19D", .14], ["#DB4242", .11], ["#413B37", .1], ["#937061", .06]), character: C("pop", .66, .64, 159, "rings") },
+  verano: { title: "Un Verano Sin Ti", artist: "Bad Bunny", released: 2022, tracks: 23, palette: P(["#E9705F", .33], ["#D0BED2", .24], ["#BA3724", .18], ["#F6AF24", .17], ["#6EAE5C", .09]), character: C("reggaeton", .69, .69, 213, "rings") },
+}
+
+let n = 0
+/** one record in one imagined month: the record's facts, then the listening */
+const A = (rec, listen = {}) => ({ id: `g${++n}`, ...structuredClone(rec), ...listen })
 
 export const DEMO_GALLERY = [
   {
-    key: "d01", seed: 1107, family: "field", size: "l",
-    data: { year: 2026, month: 11, albums: [
-      A("Salt Hours", "Harbour Lights", P(["#1F4E79", .42], ["#E9B44C", .27], ["#9FC5C9", .19], ["#0F1E2E", .12]), { minutes: 212, plays: 46, days: [2, 3, 5, 9, 10, 14, 16, 21, 22, 23, 28], favorites: [fav("Low Tide Choir", 14), fav("Glass Buoy", 7)] }),
-      A("Ochre Season", "Lia Moreno", P(["#C8553D", .4], ["#F2D0A4", .3], ["#588B8B", .18], ["#2B2D42", .12]), { minutes: 96, plays: 21, days: [6, 7, 12, 13, 19, 20], favorites: [fav("Clay Window", 6)] }),
-      A("Night Ferry Tapes", "Tide Tables", P(["#D7A6C8", .45], ["#5C4D7D", .3], ["#F4EDE4", .25]), { minutes: 58, plays: 12, days: [17, 25, 26, 29] }),
-    ] },
-  },
-  {
-    // one album, every day: the whole month is a single pigment
-    key: "d02", seed: 3021, family: "field", size: "s",
+    // the indie rock listener: one record on repeat, AM for the weekends,
+    // Romance arriving late. A diagonal of controlled tension.
+    key: "d01", seed: 1107, family: "field", size: "l", file: "the-new-abnormal-the-strokes",
+    settings: { layout: "diagonal", reach: 0.5, flow: 0.72, turbulence: 0.28 },
     data: { year: 2026, month: 3, albums: [
-      A("Paper Lanterns", "Seven Rooms", P(["#E63946", .5], ["#F1FAEE", .3], ["#1D3557", .2]), { minutes: 1320, plays: 300, days: range(1, 31), favorites: [fav("Kite", 40)] }),
+      A(R.newAbnormal, { minutes: 760, plays: 140, days: [1, 2, 3, 5, 6, 9, 10, 12, 13, 16, 17, 19, 20, 23, 24, 26, 27, 30, 31], favorites: [fav("The Adults Are Talking", 34), fav("Bad Decisions", 18)] }),
+      A(R.am, { minutes: 250, plays: 60, days: [7, 8, 14, 15, 21, 22, 28, 29], favorites: [fav("Do I Wanna Know?", 12)] }),
+      A(R.romance, { minutes: 170, plays: 40, days: [22, 24, 25, 27, 29, 30, 31], favorites: [fav("Starburster", 9)] }),
     ] },
   },
   {
-    // eight albums with a long tail: the log keeps the small ones visible
-    key: "d03", seed: 512, family: "field", size: "m",
-    data: { year: 2026, month: 5, albums: [
-      A("Concrete Bloom", "Atlas Fern", P(["#2A9D8F", .5], ["#E9C46A", .3], ["#264653", .2]), { minutes: 1800, days: range(1, 31, 2), favorites: [fav("Spill", 30)] }),
-      A("Low Season", "Mira Kade", P(["#F4A261", .6], ["#2B2B2B", .4]), { minutes: 600, days: range(2, 30, 4) }),
-      A("Tin Moon", "The Quiet Era", P(["#A8DADC", .5], ["#457B9D", .5]), { minutes: 240, days: [4, 11, 18, 25] }),
-      A("Moss Radio", "Fen Coast", P(["#6A994E", .6], ["#F2E8CF", .4]), { minutes: 120, days: [6, 7, 8] }),
-      A("Glass Hymns", "Orla Vey", P(["#BC4749", .5], ["#F7EDE2", .5]), { minutes: 60, days: [15] }),
-      A("Pocket Weather", "Nimbus Kid", P(["#8D99AE", .6], ["#EDF2F4", .4]), { minutes: 40, days: [20, 21] }),
-      A("Cedar Static", "Yarrow", P(["#9C6644", .7], ["#EDE0D4", .3]), { minutes: 25, days: [27] }),
-      A("Afterglow Dial", "Low Orbit", P(["#FFB4A2", .6], ["#6D6875", .4]), { minutes: 12, days: [30] }),
+    // the classic rock listener: whole albums, start to end, on long
+    // evenings. Black and cream turning round one centre.
+    key: "d02", seed: 1973, family: "field", size: "m", file: "the-dark-side-of-the-moon-pink-floyd",
+    settings: { layout: "radial", reach: 0.25, turbulence: 0.16, flow: 0.9, density: 0.7 },
+    data: { year: 2025, month: 11, albums: [
+      A(R.darkSide, { minutes: 640, plays: 150, days: [1, 2, 7, 8, 9, 14, 15, 16, 21, 22, 23, 28, 29, 30], favorites: [fav("Time", 22), fav("Money", 14)] }),
+      A(R.rumours, { minutes: 430, plays: 110, days: [3, 5, 10, 12, 17, 19, 24, 26], favorites: [fav("Dreams", 18), fav("Go Your Own Way", 11)] }),
     ] },
   },
   {
-    // everything in the first week, then silence
-    key: "d04", seed: 88, family: "field", size: "s",
+    // the samba listener in Carnival month: Cartola for the quiet days,
+    // Beth Carvalho bursting over the four days of Carnival (14–17 Feb 2026)
+    key: "d03", seed: 1976, family: "waves", size: "m", file: "cartola-cartola",
+    settings: { span: 1.35, anchor: [0.46, 0.45], density: 0.8, vibration: 0.55, turbulence: 0.4 },
     data: { year: 2026, month: 2, albums: [
-      A("Winter Index", "North Arcade", P(["#0B132B", .4], ["#5BC0BE", .35], ["#FFFFFF", .25]), { minutes: 420, days: [1, 2, 3, 4, 5], dayMinutes: { 1: 40, 2: 70, 3: 120, 4: 110, 5: 80 }, favorites: [fav("Snowline", 22)] }),
-      A("Frost Letters", "Kaito Rue", P(["#3A506B", .6], ["#C9D6DF", .4]), { minutes: 160, days: [2, 4, 6, 7] }),
+      A(R.cartola, { minutes: 620, plays: 170, days: [1, 3, 4, 6, 8, 10, 11, 19, 20, 22, 24, 25, 27, 28], favorites: [fav("O Mundo É um Moinho", 26), fav("As Rosas Não Falam", 21)] }),
+      A(R.dePeNoChao, { minutes: 480, plays: 130, days: [13, 14, 15, 16, 17, 21], dayMinutes: { 13: 40, 14: 120, 15: 130, 16: 110, 17: 60, 21: 20 }, favorites: [fav("Vou Festejar", 30)] }),
     ] },
   },
   {
-    // weekends only: the weekly rhythm shows as columns of pigment
-    key: "d05", seed: 4410, family: "field", size: "m",
-    data: { year: 2026, month: 8, albums: [
-      A("Sunday Machines", "Velvet Grid", P(["#FF006E", .45], ["#FFBE0B", .35], ["#3A86FF", .2]), { minutes: 540, days: [1, 2, 8, 9, 15, 16, 22, 23, 29, 30], favorites: [fav("Neon Pier", 18)] }),
-      A("Heat Mirage", "Sol Ana", P(["#FB5607", .6], ["#FFE8D6", .4]), { minutes: 300, days: [2, 9, 16, 23, 30] }),
-      A("Pool Lights", "Cove", P(["#8338EC", .5], ["#E0AAFF", .5]), { minutes: 180, days: [1, 8, 15, 22, 29] }),
+    // the MPB listener: a double album from Minas Gerais heard slowly, a
+    // whole month, the music rising like the hills it came from
+    key: "d04", seed: 1972, family: "field", size: "m", file: "clube-da-esquina-milton-nascimento-lo-borges",
+    settings: { layout: "rise", reach: 0.45, flow: 0.55, turbulence: 0.3 },
+    data: { year: 2025, month: 7, albums: [
+      A(R.clube, { minutes: 980, plays: 260, days: range(1, 31).filter((d) => d % 4 !== 0), favorites: [fav("Cais", 24), fav("Trem Azul", 15)] }),
+      A(R.acabouChorare, { minutes: 290, plays: 72, days: [4, 8, 12, 16, 20, 24, 28], favorites: [fav("Preta Pretinha", 10)] }),
     ] },
   },
   {
-    // no dates at all: one column per album, nothing is placed in time
-    key: "d06", seed: 1971, family: "field", size: "s", settings: { layout: "rise" },
-    data: { year: 2026, month: 6, albums: [
-      A("Field Notes", "Wren Hollow", P(["#606C38", .5], ["#FEFAE0", .3], ["#BC6C25", .2]), { minutes: 300 }),
-      A("Brass Garden", "Ondine", P(["#DDA15E", .6], ["#283618", .4]), { minutes: 140 }),
-      A("Rain Count", "Thistle", P(["#8ECAE6", .6], ["#023047", .4]), { minutes: 90 }),
-      A("Ember Lane", "Corvo", P(["#D62828", .6], ["#003049", .4]), { minutes: 50 }),
-    ] },
-  },
-  {
-    // no counts at all: equal weights, said on the poster's notices
-    key: "d07", seed: 260, family: "field", size: "m",
-    data: { year: 2026, month: 9, albums: [
-      A("Quiet Machines", "Halden", P(["#E0E1DD", .5], ["#778DA9", .3], ["#1B263B", .2]), { days: [3, 10, 17, 24] }),
-      A("Lantern Sea", "Mar Aberto", P(["#F28482", .6], ["#84A59D", .4]), { days: [5, 12, 19, 26] }),
-      A("Copper Choir", "Ilse Varo", P(["#B08968", .6], ["#7F5539", .4]), { days: [7, 14, 21, 28] }),
-    ] },
-  },
-  {
-    // a burst: one album seventeen hours in three days, everything else quiet
-    key: "d08", seed: 7350, family: "field", size: "l", settings: { layout: "radial" },
-    data: { year: 2026, month: 10, albums: [
-      A("Red Signal", "Static Bloom", P(["#9D0208", .4], ["#F48C06", .35], ["#FFBA08", .25]), { minutes: 1020, days: [12, 13, 14], dayMinutes: { 12: 240, 13: 480, 14: 300 }, favorites: [fav("Flare", 60), fav("Siren Song", 31)] }),
-      A("Grey Hours", "Paulo Dune", P(["#6C757D", .6], ["#DEE2E6", .4]), { minutes: 90, days: [2, 8, 20, 27] }),
-      A("Slow Return", "Ama Lin", P(["#344E41", .6], ["#A3B18A", .4]), { minutes: 70, days: [5, 22, 30] }),
-    ] },
-  },
-  {
-    // near palettes: blues and teals that agree, mixing without a seam
-    key: "d09", seed: 6060, family: "field", size: "s",
-    data: { year: 2026, month: 7, albums: [
-      A("Deep Shelf", "Marina Oaks", P(["#03045E", .4], ["#0077B6", .35], ["#90E0EF", .25]), { minutes: 400, days: range(1, 31, 3), favorites: [fav("Undertow", 12)] }),
-      A("Blue Hour Sessions", "Kelp", P(["#00B4D8", .5], ["#CAF0F8", .5]), { minutes: 260, days: range(2, 31, 3) }),
-      A("Harbour Fog", "Saltmarsh", P(["#48CAE4", .6], ["#023E8A", .4]), { minutes: 180, days: range(3, 31, 3) }),
-    ] },
-  },
-  {
-    // dark covers: the ground is chosen light so the pigments read
-    key: "d10", seed: 2906, family: "field", size: "m",
-    data: { year: 2026, month: 12, albums: [
-      A("Basement Psalms", "Black Lantern", P(["#10002B", .4], ["#3C096C", .35], ["#7B2CBF", .25]), { minutes: 620, plays: 140, days: [1, 4, 8, 11, 15, 18, 22, 25, 29], favorites: [fav("Candle Wire", 25)] }),
-      A("Soot Waltz", "Graphite", P(["#1B1B1E", .5], ["#373F51", .3], ["#58A4B0", .2]), { minutes: 310, plays: 70, days: [2, 9, 16, 23, 30] }),
-      A("Iron Lullaby", "Mor", P(["#22223B", .5], ["#4A4E69", .3], ["#9A8C98", .2]), { minutes: 150, plays: 33, days: [6, 13, 20, 27] }),
-    ] },
-  },
-  {
-    // the month ends loud: listening grows week by week
-    key: "d11", seed: 1404, family: "field", size: "s", settings: { layout: "diagonal" },
-    data: { year: 2026, month: 4, albums: [
-      A("Ascent", "Kite Engine", P(["#F15BB5", .4], ["#FEE440", .35], ["#00BBF9", .25]), { minutes: 700, days: range(18, 30), dayMinutes: Object.fromEntries(range(18, 30).map((d) => [d, (d - 15) * 8])), favorites: [fav("Climb", 20)] }),
-      A("First Light", "Ona", P(["#00F5D4", .6], ["#9B5DE5", .4]), { minutes: 180, days: [1, 8, 15, 22, 29] }),
-    ] },
-  },
-  {
-    // the same month as #01 drawn as Waves, to compare the forms
-    key: "d12", seed: 1107, family: "waves", size: "m",
-    data: null, // filled below from #01
-  },
-  {
-    // a ribbon larger than the sheet: one long, calm month on a red ground,
-    // seen from close by, its outer loops running off three edges
-    key: "d13", seed: 2611, family: "waves", size: "m", settings: { span: 1.45, anchor: [0.6, 0.43], density: 0.75, vibration: 0.3, turbulence: 0.25 },
+    // the Brazilian groove listener: Jorge Ben's percussion in bursts on
+    // Friday and Saturday nights, Tim Maia's Racional on Sunday mornings
+    key: "d05", seed: 1975, family: "rings", size: "s", file: "africa-brasil-jorge-ben",
+    settings: { density: 0.75, vibration: 0.7, turbulence: 0.3 },
     data: { year: 2026, month: 1, albums: [
-      A("Red Field Sessions", "Mareh", P(["#C4432F", .46], ["#F2D6BD", .24], ["#2F6F73", .18], ["#18202B", .12]), { minutes: 940, plays: 190, days: range(1, 31).filter((d) => d % 6 !== 0), favorites: [fav("Long Shore", 26)] }),
-      A("Paper Moon Radio", "Ilse Tanaka", P(["#8CC7BE", .42], ["#F4EADA", .33], ["#E58B6D", .25]), { minutes: 260, plays: 58, days: [6, 12, 18, 24, 30], favorites: [fav("Static Garden", 9)] }),
+      A(R.africaBrasil, { minutes: 560, plays: 150, days: [2, 3, 9, 10, 16, 17, 23, 24, 30, 31], favorites: [fav("Taj Mahal", 28), fav("Ponta de Lança Africano (Umbabarauma)", 16)] }),
+      A(R.racional, { minutes: 300, plays: 45, days: [4, 11, 18, 25] }),
     ] },
   },
   {
-    // dark covers on a light ground, laid along a diagonal: the month
-    // climbs from the lower left to the upper right
-    key: "d14", seed: 5172, family: "field", size: "m", settings: { layout: "diagonal", reach: 0.55 },
-    data: { year: 2025, month: 9, albums: [
-      A("Ink Atlas", "Hollow Coast", P(["#1D3557", .45], ["#E63946", .3], ["#457B9D", .25]), { minutes: 480, plays: 110, days: [3, 4, 5, 11, 12, 18, 19, 20, 26], favorites: [fav("Margins", 16)] }),
-      A("Rust & Rain", "Oda Vale", P(["#7F2E1F", .5], ["#D08C60", .3], ["#2B2B2B", .2]), { minutes: 210, plays: 44, days: [7, 8, 14, 21, 28] }),
-      A("Blue Hour Index", "Sora Mint", P(["#264653", .55], ["#2A9D8F", .45]), { minutes: 120, plays: 30, days: [1, 15, 16, 29, 30] }),
+    // the contemporary Brazilian listener: CAJU through a whole month,
+    // Tim Bernardes on the quiet nights in between
+    key: "d06", seed: 2024, family: "field", size: "m", file: "caju-liniker",
+    settings: { layout: "drift", reach: 0.6, density: 0.8, flow: 0.65, turbulence: 0.45 },
+    data: { year: 2025, month: 10, albums: [
+      A(R.caju, { minutes: 820, plays: 190, days: range(1, 31).filter((d) => d % 3 !== 0), favorites: [fav("Tudo", 24), fav("Veludo Marrom", 17)] }),
+      A(R.milCoisas, { minutes: 260, plays: 62, days: range(3, 30, 3), favorites: [fav("BB (Garupa de Moto Amarela)", 9)] }),
     ] },
   },
   {
-    // six albums as concentric rings: time turns around the centre
-    key: "d15", seed: 9031, family: "field", size: "m", settings: { layout: "radial", reach: 0.3, turbulence: 0.12, flow: 0.9 },
+    // the electronic listener: three records layered like a DJ set, the
+    // ribbon larger than the sheet, crowded with vibration
+    key: "d07", seed: 2022, family: "waves", size: "l", file: "actual-life-3-fred-again",
+    settings: { span: 1.6, anchor: [0.42, 0.47], density: 0.95, vibration: 0.9, turbulence: 0.55 },
+    data: { year: 2026, month: 6, albums: [
+      A(R.actualLife3, { minutes: 700, plays: 200, days: range(1, 30, 2), favorites: [fav("Danielle (smile on my face)", 24), fav("Kammy (like i do)", 14)] }),
+      A(R.inWaves, { minutes: 420, plays: 110, days: [5, 6, 12, 13, 19, 20, 26, 27] }),
+      A(R.ram, { minutes: 260, plays: 50, days: [6, 13, 20, 27], favorites: [fav("Get Lucky", 8)] }),
+    ] },
+  },
+  {
+    // the contemporary pop listener: BRAT every single day, loud; Billie
+    // Eilish late at night. Raw, saturated, no restraint.
+    key: "d08", seed: 2408, family: "field", size: "m", file: "brat-charli-xcx",
+    settings: { layout: "drift", reach: 0.8, density: 0.95, flow: 0.85, turbulence: 0.7, chroma: 1.15 },
+    data: { year: 2026, month: 7, albums: [
+      A(R.brat, { minutes: 1100, plays: 330, days: range(1, 31), favorites: [fav("360", 40), fav("Von dutch", 32), fav("Apple", 20)] }),
+      A(R.hmhas, { minutes: 240, plays: 48, days: [3, 9, 15, 21, 27], favorites: [fav("BIRDS OF A FEATHER", 12)] }),
+    ] },
+  },
+  {
+    // the alternative R&B listener: SOS and Blonde through a slow
+    // December: a horizon rising from the foot of the sheet, deep water blues
+    key: "d09", seed: 1616, family: "waves", size: "m", file: "sos-sza",
+    settings: { span: 2.1, anchor: [0.5, 0.86], density: 0.75, vibration: 0.2, turbulence: 0.12 },
     data: { year: 2025, month: 12, albums: [
-      A("Orbit Songs", "Lumen Bay", P(["#F6BD60", .5], ["#F7EDE2", .3], ["#84A59D", .2]), { minutes: 640, plays: 150, days: range(1, 31, 2), favorites: [fav("Perihelion", 20)] }),
-      A("Soft Machines", "Vera Kline", P(["#F28482", .6], ["#F5CAC3", .4]), { minutes: 380, plays: 90, days: range(2, 30, 3) }),
-      A("Cold Lake", "Aune", P(["#84A59D", .55], ["#DDE5B6", .45]), { minutes: 260, plays: 60, days: [5, 6, 12, 13, 19, 20] }),
-      A("Velvet Static", "Nightjar", P(["#9D8DF1", .6], ["#E2DAFF", .4]), { minutes: 150, plays: 33, days: [9, 10, 23, 24] }),
-      A("Salt Letters", "Bruma", P(["#B8DEDC", .7], ["#5E8C8A", .3]), { minutes: 90, plays: 20, days: [16, 27] }),
-      A("Last Ember", "Fogo Lento", P(["#E76F51", .7], ["#F4A261", .3]), { minutes: 70, plays: 14, days: [30, 31], favorites: [fav("Coal", 6)] }),
+      A(R.sos, { minutes: 690, plays: 220, days: range(1, 31).filter((d) => d % 2), favorites: [fav("Kill Bill", 30), fav("Snooze", 22)] }),
+      A(R.blonde, { minutes: 410, plays: 120, days: range(2, 31, 2), favorites: [fav("Nikes", 14), fav("Self Control", 12)] }),
+    ] },
+  },
+  {
+    // the hip-hop listener: DAMN. in an anniversary burst around 14 April,
+    // Tyler for the drives in between; short, heavy, colliding strokes
+    key: "d10", seed: 1704, family: "flow", size: "s", file: "damn-kendrick-lamar",
+    settings: { density: 0.85, flow: 1, turbulence: 0.3, vibration: 0.75, bleed: 0.12, grain: 0.3, porosity: 0.2, chroma: 1.25, paper: "cool" },
+    data: { year: 2026, month: 4, albums: [
+      A(R.damn, { minutes: 640, plays: 180, days: [12, 13, 14, 15, 16, 18], dayMinutes: { 12: 60, 13: 120, 14: 200, 15: 140, 16: 80, 18: 40 }, favorites: [fav("DNA.", 30), fav("HUMBLE.", 24)] }),
+      A(R.cmiygl, { minutes: 330, plays: 95, days: [2, 4, 6, 8, 21, 23, 25, 27, 29], favorites: [fav("WUSYANAME", 14)] }),
+    ] },
+  },
+  {
+    // the indie folk and dream pop listener: three soft records diffused
+    // like mist over an autumn month
+    key: "d11", seed: 2020, family: "cloud", size: "m", file: "folklore-taylor-swift",
+    settings: { density: 0.7, turbulence: 0.5, vibration: 0.3 },
+    data: { year: 2025, month: 9, albums: [
+      A(R.folklore, { minutes: 640, plays: 160, days: range(1, 30).filter((d) => d % 5 !== 0), favorites: [fav("cardigan", 22), fav("exile", 16)] }),
+      A(R.punisher, { minutes: 300, plays: 80, days: [5, 10, 15, 20, 25, 30], favorites: [fav("Kyoto", 12)] }),
+      A(R.onceTwice, { minutes: 280, plays: 40, days: [6, 7, 13, 14, 27, 28] }),
+    ] },
+  },
+  {
+    // the Latin and experimental pop listener: MOTOMAMI's hard cuts against
+    // the long Caribbean summer of Un Verano Sin Ti, turning in rings
+    key: "d12", seed: 2203, family: "field", size: "m", file: "motomami-rosalia",
+    settings: { layout: "radial", reach: 0.55, density: 0.85, flow: 0.7, turbulence: 0.6, chroma: 1.1 },
+    data: { year: 2026, month: 5, albums: [
+      A(R.motomami, { minutes: 520, plays: 190, days: [1, 2, 4, 8, 9, 11, 15, 16, 18, 22, 23, 25, 29, 30], favorites: [fav("SAOKO", 26), fav("CANDY", 14)] }),
+      A(R.verano, { minutes: 640, plays: 180, days: range(3, 31, 2), favorites: [fav("Tití Me Preguntó", 20), fav("Me Porto Bonito", 15)] }),
     ] },
   },
 ]
-DEMO_GALLERY[11].data = DEMO_GALLERY[0].data
-// Waves and Marbling read the music's character; the demo gives one
-for (const [i, a] of DEMO_GALLERY[0].data.albums.entries()) a.character = [
-  { genre: "dream pop", energy: 0.36, valence: 0.44, length: 262, gesture: "breath", sources: ["demo"] },
-  { genre: "alternative rock", energy: 0.78, valence: 0.34, length: 214, gesture: "comb", sources: ["demo"] },
-  { genre: "house", energy: 0.72, valence: 0.74, length: 371, gesture: "rings", sources: ["demo"] },
-][i]
-// the music of #13: calm, warm, long songs (one slow fold, few lobes)
-for (const [i, a] of DEMO_GALLERY[12].data.albums.entries()) a.character = [
-  { genre: "ambient", energy: 0.42, valence: 0.62, length: 352, gesture: "breath", sources: ["demo"] },
-  { genre: "art pop", energy: 0.55, valence: 0.7, length: 236, gesture: "rings", sources: ["demo"] },
-][i]
+
+/** the lead record of a poster: the first one, the most listened */
+export const leadOf = (d) => d.data.albums[0]
 
 export const demoRecipe = (d) => ({ seed: d.seed, data: structuredClone(d.data), settings: { family: d.family, ...d.settings } })

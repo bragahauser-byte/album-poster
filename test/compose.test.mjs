@@ -35,7 +35,7 @@ test("the data drive the composition", () => {
   assert.notEqual(geometry(compose(days)), geometry(base), "when it was heard changes where it lands")
   const repeated = clone(DEMO_RECIPE)
   repeated.data.albums[2].plays = 120
-  const rings = (r) => r.log.filter((l) => l.op === "drop" && l.album === "Night Ferry Tapes").map((l) => l.rings)
+  const rings = (r) => r.log.filter((l) => l.op === "drop" && l.album === "Romance").map((l) => l.rings)
   assert.ok(Math.max(...rings(compose(repeated))) > Math.max(...rings(base)), "repetition adds rings")
 })
 

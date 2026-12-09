@@ -94,4 +94,4 @@ Faltam só a conta e a autorização:
 6. Em **Actions**, rodar o workflow **"Deploy the gallery API"** (Run workflow). No fim, o log do passo *Deploy the worker* mostra a URL, algo como `https://album-poster-gallery.<subdomínio>.workers.dev`.
 7. Em **Variables**, criar `GALLERY_API_URL` com essa URL e rodar de novo o workflow do Pages.
 
-Pronto: a seção PÔSTERES PUBLICADOS passa a carregar da API, e o botão Publicar fica ativo. Até isso ser feito, o site mostra só as demonstrações e avisa que a galeria pública ainda não está conectada.
+Pronto: a seção PÔSTERES PUBLICADOS passa a carregar da API, e o botão Publicar fica ativo. Até isso ser feito, o site mostra só a coleção e avisa que a galeria pública ainda não está conectada.

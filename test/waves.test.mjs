@@ -40,7 +40,7 @@ test("the ring index is time: inner loops are the start of the month", () => {
 
 test("the ground is the dominant colour of the most listened album's cover", () => {
   const r = clone(DEMO_RECIPE)
-  r.data.albums[1].minutes = 5000 // Ochre Season becomes the most listened
+  r.data.albums[1].minutes = 5000 // AM becomes the most listened
   const c = compose(r)
   const dom = r.data.albums[1].palette[0].hex
   // saturated a little, never another hue: the same OKLab hue angle
@@ -50,7 +50,10 @@ test("the ground is the dominant colour of the most listened album's cover", () 
 })
 
 test("each album colours the loops of the days it was heard", () => {
-  const c = compose(clone(DEMO_RECIPE))
+  // three albums in three separate blocks of the month, equally loved
+  const r = clone(DEMO_RECIPE)
+  r.data.albums.forEach((a, i) => { a.minutes = 300; a.days = Array.from({ length: 10 }, (_, d) => 1 + i * 10 + d) })
+  const c = compose(r)
   const albumsSeen = new Set(c.waves.rings.map((r) => r.album))
   assert.equal(albumsSeen.size, c.month.albums.length)
 })
