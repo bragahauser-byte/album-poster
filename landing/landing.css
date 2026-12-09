@@ -58,8 +58,7 @@ b { font-weight: 500; }
    Tablet: numbered diagram on 5 columns, legend on 3.
    Mobile: numbered diagram on 4 columns, legend blocks under it. */
 .blueprint-section { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--m); padding: var(--section) var(--m); }
-.section-label { grid-column: 1 / -1; margin-bottom: 16px; color: #8a8a8a; text-align: center; }
-.bp-intro { grid-column: 4 / span 6; margin-bottom: 48px; color: #8a8a8a; text-align: center; font-size: 14px; line-height: 1.45; }
+.section-label { grid-column: 1 / -1; margin: 0 0 48px; color: #8a8a8a; font: inherit; text-align: center; }
 .bp-figure { grid-column: 1 / -1; margin: 0; color: #f2f2f2; --bp-bg: var(--black); }
 .bp-figure svg { display: block; width: 100%; height: auto; max-height: 92dvh; }
 .bp-legend { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px var(--m); margin-top: 48px; font-size: 14px; line-height: 1.4; color: #8a8a8a; }
@@ -74,7 +73,8 @@ b { font-weight: 500; }
 @keyframes tick { to { transform: translateX(calc(-100% - 48px)); } }
 .gallery-head { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--gutter); margin: calc(var(--section) * 0.6) 0 56px; align-items: end; }
 .gallery-head h2 { grid-column: 1; font-size: 16px; font-weight: 500; letter-spacing: .02em; }
-.gallery-note { grid-column: 2 / span 2; max-width: 44em; color: #8a8a8a; font-size: 14px; line-height: 1.45; }
+/* published posters follow the collection in the same grid, one row gap below */
+.published-grid { margin-top: var(--row); }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--row) var(--gutter); align-items: start; }
 .grid:empty { display: none; }
 .gallery .poster { margin: 0; min-width: 0; }
@@ -124,11 +124,9 @@ b { font-weight: 500; }
 @media (max-width: 1023px) {
   .blueprint-section { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .grid, .gallery-head { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bp-intro { grid-column: 1 / -1; text-align: left; }
   .bp-figure { grid-column: 1 / span 5; align-self: start; }
   .bp-legend { grid-column: 6 / span 3; grid-template-columns: 1fr; margin-top: 0; gap: 18px; font-size: 13px; }
-  .gallery-head h2 { grid-column: 1 / -1; margin-bottom: 8px; }
-  .gallery-note { grid-column: 1 / -1; }
+  .gallery-head h2 { grid-column: 1 / -1; }
 }
 /* mobile: 4 columns; posters one to a row, at full width */
 @media (max-width: 600px) {

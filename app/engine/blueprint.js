@@ -85,11 +85,19 @@ export function fieldBlueprint(comp, { mode = "callouts", t, monthName = "" } = 
     seen.add(k)
     sample.push(ln)
   }
+  // since v0.5 a line may run on to the edge of the sheet and off it: the
+  // diagram keeps only the part on the sheet, as the print does
+  const on = (i) => p[i] >= 0 && p[i] <= w && p[i + 1] >= 0 && p[i + 1] <= h
+  let p
   for (const ln of sample) {
-    const p = ln.pts
-    let d = `M${f(p[0])} ${f(p[1])}`
-    for (let i = 2; i < p.length; i += 4) d += `L${f(p[i])} ${f(p[i + 1])}`
-    out.push(`<path d="${d}" class="bp-flow"/>`)
+    p = ln.pts
+    let d = "", pen = false
+    for (let i = 0; i < p.length; i += i ? 4 : 2) {
+      if (!on(i)) { pen = false; continue }
+      d += `${pen ? "L" : "M"}${f(p[i])} ${f(p[i + 1])}`
+      pen = true
+    }
+    if (d) out.push(`<path d="${d}" class="bp-flow"/>`)
   }
 
   // ── turbulence: switches of the leading album, as arcs ──────────────────

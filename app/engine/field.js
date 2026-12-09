@@ -93,16 +93,16 @@ export function readListening(recipe) {
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
   const notices = []
   const albums = recipe.data.albums
-    .filter((a) => a.title?.trim() && a.artist?.trim())
+    .filter((a) => a.title?.trim() && (a.kind === "genre" || a.artist?.trim()))
     .map((a, rank) => {
-      const key = a.id || `${a.title}␟${a.artist}`
+      const key = a.id || `${a.title}␟${a.artist ?? ""}`
       const days = [...new Set((a.days || []).map(Number).filter((d) => d >= 1 && d <= daysInMonth))].sort((x, y) => x - y)
       const dayMinutes = {}
       for (const [d, m] of Object.entries(a.dayMinutes ?? {})) if (days.includes(+d) && positive(m)) dayMinutes[+d] = +m
       const favorites = (a.favorites || []).filter((f) => f.title?.trim()).map((f) => ({ title: f.title.trim(), plays: positive(f.plays) ?? 1 }))
       const palette = a.palette?.length ? a.palette.filter((c) => /^#[0-9a-f]{6}$/i.test(c.hex)) : []
       return {
-        key, rank, title: a.title.trim(), artist: a.artist.trim(),
+        key, rank, title: a.title.trim(), artist: (a.artist ?? "").trim(),
         minutes: positive(a.minutes), plays: positive(a.plays),
         days, dayMinutes, favorites,
         palette: palette.length ? palette : fallbackPalette(key),

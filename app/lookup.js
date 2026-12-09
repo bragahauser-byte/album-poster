@@ -71,6 +71,16 @@ export async function searchAlbums(q) {
     .filter((a) => { const k = `${a.title}␟${a.artist}`.toLowerCase(); return !seen.has(k) && seen.add(k) })
 }
 
+/** songs, by name: @returns {Promise<{id:number, kind:"song", title:string, artist:string, album:string, cover:string}[]>} */
+export async function searchSongs(q) {
+  if (!q.trim()) return []
+  const r = await jsonp(`${DEEZER}/search/track?q=${encodeURIComponent(q.trim())}&limit=8`)
+  const seen = new Set()
+  return (r.data ?? [])
+    .map((s) => ({ id: s.id, kind: "song", title: clean(s.title_short || s.title), artist: s.artist?.name ?? "", album: clean(s.album?.title ?? ""), cover: s.album?.cover_small }))
+    .filter((s) => { const k = `${s.title}␟${s.artist}`.toLowerCase(); return !seen.has(k) && seen.add(k) })
+}
+
 async function coverPalette(src) {
   const img = new Image()
   img.crossOrigin = "anonymous"
@@ -122,6 +132,45 @@ async function trackFacts(tracks) {
   return {
     tempo: avg(out.map((t) => t.bpm).filter((b) => b > 30)),
     loudness: avg(out.map((t) => t.gain).filter((g) => Number.isFinite(g) && g !== 0)),
+  }
+}
+
+/**
+ * Everything the poster can know about one song, from its Deezer id: its own
+ * tempo, loudness and length; the genres of the record it is on; the tags
+ * listeners gave that record and its artist; and the colours of its cover.
+ */
+export async function readSong(id, onStage = () => {}) {
+  onStage("album")
+  const s = await jsonp(`${DEEZER}/track/${id}`)
+  const title = clean(s.title_short || s.title), artist = s.artist?.name ?? ""
+  const albumTitle = clean(s.album?.title ?? "")
+  onStage("cover")
+  const [palette, tags, album] = await Promise.all([
+    coverPalette(s.album?.cover_medium).catch(() => []),
+    (onStage("tags"), mbTags(albumTitle || title, artist)),
+    s.album?.id ? jsonp(`${DEEZER}/album/${s.album.id}`).catch(() => null) : null,
+  ])
+  const genres = (album?.genres?.data ?? []).map((g) => g.name)
+  const length = s.duration || null
+  const character = readCharacter({ genres, tags, tempo: s.bpm > 30 ? s.bpm : undefined, loudness: Number.isFinite(s.gain) && s.gain !== 0 ? s.gain : undefined, length })
+  return {
+    kind: "song",
+    title,
+    artist,
+    album: albumTitle,
+    year: s.release_date ? +s.release_date.slice(0, 4) : album?.release_date ? +album.release_date.slice(0, 4) : null,
+    tracks: 1,
+    plays: null,
+    minutes: null,
+    genres,
+    tags: tags.sort((x, y) => y.count - x.count).slice(0, 12),
+    tempo: s.bpm > 30 ? +s.bpm.toFixed(1) : null,
+    loudness: Number.isFinite(s.gain) && s.gain !== 0 ? +s.gain.toFixed(1) : null,
+    length,
+    character,
+    palette,
+    source: { deezer: { track: id } },
   }
 }
 

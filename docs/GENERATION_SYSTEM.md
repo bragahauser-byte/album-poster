@@ -1,6 +1,18 @@
 # Sistema generativo
 
-> Algoritmo `0.5.0` (as sequências aleatórias seguem com a chave `0.4.0`, então uma semente mantém suas formas), implementado em `app/engine/` e testado em `test/field.test.mjs`, `test/waves.test.mjs`, `test/compose.test.mjs` e `test/blueprint.test.mjs`.
+> Algoritmo `0.5.0` (as sequências aleatórias seguem com a chave `0.4.0`, então uma semente mantém suas formas), implementado em `app/engine/` e testado em `test/field.test.mjs`, `test/waves.test.mjs`, `test/compose.test.mjs`, `test/blueprint.test.mjs` e `test/genres.test.mjs`.
+
+## 0.6: músicas e gêneros
+
+O motor não mudou (algoritmo `0.5.0`, mesmas formas para as mesmas sementes). Mudou do que o pôster pode ser feito:
+
+- **Música** (`kind: "song"`): uma camada é uma faixa. Conta como 1 faixa; a leitura (`readCharacter`) usa o BPM, o volume e a duração da própria faixa, os gêneros do disco e as tags do MusicBrainz. As cores são as da capa do disco da faixa.
+- **Gênero** (`kind: "genre"`, `app/genres.js`): uma camada é uma vertente real do gênero (Heavy metal / Thrash metal / Doom metal; Funk carioca / Funk ostentação / Brega funk; Samba de roda / Partido-alto / Samba-enredo…). Sem capa e sem escuta de ninguém, cada gênero é uma leitura escrita à mão e documentada:
+  - **pigmentos:** paleta desenhada para a cultura visual do gênero. É a única exceção à regra "nunca uma cor escolhida por gênero", que continua valendo para álbuns e músicas;
+  - **pulso:** em que dias da semana o gênero vive e com que força (minutos por dia), reescrito para o mês escolhido. O funk mora de sexta a domingo, em quatro rajadas iguais; o thrash bate na sexta e no sábado, o doom se arrasta no domingo em faixas longas; o samba-enredo cresce no fim do mês;
+  - **caráter:** energia, humor e duração da mesma tabela de gêneros de `character.js`;
+  - **forma:** família e arranjo próprios (metal em Waves com lóbulos e dobras no máximo, sobre preto; funk em Field à deriva, a repetição semanal visível; samba em Field radial, a roda; etc.).
+- **Legenda:** conta álbuns, músicas e vertentes separadamente; faixas só de álbuns; uma vertente não tem artista na lista, e um pôster só de gênero não mostra horas (o pulso é uma leitura, não a escuta de alguém).
 
 ## 0.4.0: Field, a forma padrão
 

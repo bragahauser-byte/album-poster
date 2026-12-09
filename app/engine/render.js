@@ -377,6 +377,8 @@ async function renderWaves(comp, canvas, opt) {
 const EN = {
   "poster.albums": { one: "{n} album", other: "{n} albums" },
   "poster.tracks": { one: "{n} track", other: "{n} tracks" },
+  "poster.songs": { one: "{n} song", other: "{n} songs" },
+  "poster.genres": { one: "{n} genre current", other: "{n} genre currents" },
   "poster.seed": "Seed {seed}",
   "unit.hm": "{h} h {m} min",
   "unit.m": "{m} min",
@@ -392,16 +394,24 @@ export function hoursAndMinutes(min) {
 /** The reading key: set apart, readable at arm's length, never an infographic. */
 export function posterText(comp, tr = defaultTr) {
   const { month, stats, seed, algorithm, settings } = comp
-  const line1 = [tr.t("poster.albums", { n: stats.albums })]
-  if (stats.tracks) line1.push(tr.t("poster.tracks", { n: stats.tracks }))
-  if (stats.minutes) line1.push(tr.duration(stats.minutes))
+  // what the poster is made of: albums, songs, currents of a genre
+  const count = (k) => month.albums.filter((a) => (a.kind ?? "album") === k).length
+  const line1 = []
+  if (count("album") || !month.albums.length) line1.push(tr.t("poster.albums", { n: count("album") }))
+  if (count("song")) line1.push(tr.t("poster.songs", { n: count("song") }))
+  if (count("genre")) line1.push(tr.t("poster.genres", { n: count("genre") }))
+  const albumTracks = month.albums.filter((a) => (a.kind ?? "album") === "album").reduce((s, a) => s + (a.tracks || 0), 0)
+  if (count("album") && albumTracks) line1.push(tr.t("poster.tracks", { n: albumTracks }))
+  // a genre's pulse is a reading, not anyone's listening: no hours on its key
+  const heard = count("genre") ? month.albums.filter((a) => a.kind !== "genre").reduce((s, a) => s + (a.minutes || 0), 0) : stats.minutes
+  if (heard) line1.push(tr.duration(heard))
   return {
     month: tr.month(month.month),
     year: String(month.year),
     edition: `${month.year}·${String(month.month).padStart(2, "0")}`,
     line1: line1.join(" · "),
     line2: `${tr.t("poster.seed", { seed })} · ${tr.t(`form.${settings.family}`)} · v${algorithm}`,
-    albums: month.albums.map((a, i) => `${String(i + 1).padStart(2, "0")}  ${a.title} — ${a.artist}`),
+    albums: month.albums.map((a, i) => `${String(i + 1).padStart(2, "0")}  ${a.title}${a.artist ? ` — ${a.artist}` : ""}`),
   }
 }
 

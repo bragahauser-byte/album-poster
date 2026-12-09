@@ -90,15 +90,16 @@ export const DEMO_GALLERY = [
     key: "d04", seed: 1972, family: "field", size: "m", file: "clube-da-esquina-milton-nascimento-lo-borges",
     settings: { layout: "rise", reach: 0.45, flow: 0.55, turbulence: 0.3 },
     data: { year: 2025, month: 7, albums: [
-      A(R.clube, { minutes: 980, plays: 260, days: range(1, 31).filter((d) => d % 4 !== 0), favorites: [fav("Cais", 24), fav("Trem Azul", 15)] }),
+      A(R.clube, { minutes: 980, plays: 260, days: range(1, 31).filter((d) => d % 4 !== 0), favorites: [fav("Cais", 24), fav("O Trem Azul", 15)] }),
       A(R.acabouChorare, { minutes: 290, plays: 72, days: [4, 8, 12, 16, 20, 24, 28], favorites: [fav("Preta Pretinha", 10)] }),
     ] },
   },
   {
     // the Brazilian groove listener: Jorge Ben's percussion in bursts on
-    // Friday and Saturday nights, Tim Maia's Racional on Sunday mornings
-    key: "d05", seed: 1975, family: "rings", size: "s", file: "africa-brasil-jorge-ben",
-    settings: { density: 0.75, vibration: 0.7, turbulence: 0.3 },
+    // Friday and Saturday nights, Tim Maia's Racional on Sunday mornings.
+    // A ribbon larger than the sheet, green and gold, turning with the swing.
+    key: "d05", seed: 1975, family: "waves", size: "s", file: "africa-brasil-jorge-ben",
+    settings: { span: 1.75, anchor: [0.56, 0.5], density: 0.85, vibration: 0.95, turbulence: 0.5, flow: 0.9 },
     data: { year: 2026, month: 1, albums: [
       A(R.africaBrasil, { minutes: 560, plays: 150, days: [2, 3, 9, 10, 16, 17, 23, 24, 30, 31], favorites: [fav("Taj Mahal", 28), fav("Ponta de Lança Africano (Umbabarauma)", 16)] }),
       A(R.racional, { minutes: 300, plays: 45, days: [4, 11, 18, 25] }),
@@ -110,7 +111,7 @@ export const DEMO_GALLERY = [
     key: "d06", seed: 2024, family: "field", size: "m", file: "caju-liniker",
     settings: { layout: "drift", reach: 0.6, density: 0.8, flow: 0.65, turbulence: 0.45 },
     data: { year: 2025, month: 10, albums: [
-      A(R.caju, { minutes: 820, plays: 190, days: range(1, 31).filter((d) => d % 3 !== 0), favorites: [fav("Tudo", 24), fav("Veludo Marrom", 17)] }),
+      A(R.caju, { minutes: 820, plays: 190, days: range(1, 31).filter((d) => d % 3 !== 0), favorites: [fav("TUDO", 24), fav("VELUDO MARROM", 17)] }),
       A(R.milCoisas, { minutes: 260, plays: 62, days: range(3, 30, 3), favorites: [fav("BB (Garupa de Moto Amarela)", 9)] }),
     ] },
   },
@@ -147,19 +148,20 @@ export const DEMO_GALLERY = [
   },
   {
     // the hip-hop listener: DAMN. in an anniversary burst around 14 April,
-    // Tyler for the drives in between; short, heavy, colliding strokes
-    key: "d10", seed: 1704, family: "flow", size: "s", file: "damn-kendrick-lamar",
-    settings: { density: 0.85, flow: 1, turbulence: 0.3, vibration: 0.75, bleed: 0.12, grain: 0.3, porosity: 0.2, chroma: 1.25, paper: "cool" },
+    // Tyler for the drives in between; heavy strokes climbing a diagonal
+    // and colliding
+    key: "d10", seed: 1704, family: "field", size: "s", file: "damn-kendrick-lamar",
+    settings: { layout: "diagonal", reach: 0.75, density: 0.95, flow: 0.9, turbulence: 0.55, vibration: 0.75, bleed: 0.12, grain: 0.3, chroma: 1.25 },
     data: { year: 2026, month: 4, albums: [
       A(R.damn, { minutes: 640, plays: 180, days: [12, 13, 14, 15, 16, 18], dayMinutes: { 12: 60, 13: 120, 14: 200, 15: 140, 16: 80, 18: 40 }, favorites: [fav("DNA.", 30), fav("HUMBLE.", 24)] }),
       A(R.cmiygl, { minutes: 330, plays: 95, days: [2, 4, 6, 8, 21, 23, 25, 27, 29], favorites: [fav("WUSYANAME", 14)] }),
     ] },
   },
   {
-    // the indie folk and dream pop listener: three soft records diffused
-    // like mist over an autumn month
-    key: "d11", seed: 2020, family: "cloud", size: "m", file: "folklore-taylor-swift",
-    settings: { density: 0.7, turbulence: 0.5, vibration: 0.3 },
+    // the indie folk and dream pop listener: three soft records over an
+    // autumn month, fine grey contours folding slowly, like mist
+    key: "d11", seed: 2020, family: "waves", size: "m", file: "folklore-taylor-swift",
+    settings: { span: 1.5, anchor: [0.5, 0.45], density: 0.7, vibration: 0.3, turbulence: 0.25, flow: 0.5 },
     data: { year: 2025, month: 9, albums: [
       A(R.folklore, { minutes: 640, plays: 160, days: range(1, 30).filter((d) => d % 5 !== 0), favorites: [fav("cardigan", 22), fav("exile", 16)] }),
       A(R.punisher, { minutes: 300, plays: 80, days: [5, 10, 15, 20, 25, 30], favorites: [fav("Kyoto", 12)] }),

@@ -8,7 +8,8 @@ import { PAPERS, blueprintSvg, posterSvg, posterText, renderPoster } from "./eng
 import { fieldBlueprint } from "./engine/blueprint.js"
 import { LAYOUTS } from "./engine/field.js"
 import { describeCharacter } from "./engine/character.js"
-import { readAlbum, searchAlbums } from "./lookup.js"
+import { readAlbum, readSong, searchAlbums, searchSongs } from "./lookup.js"
+import { GENRES, genreByKey, genreRecipe } from "./genres.js"
 import { extractPalette } from "./engine/palette.js"
 import { DEMO_RECIPE } from "./demo-data.js"
 import { dots } from "./dots.js"
@@ -61,6 +62,9 @@ const S = () => state.recipe.settings
 const albums = () => state.recipe.data.albums
 const uid = () => "a" + Math.random().toString(36).slice(2, 9)
 const save = () => localStorage.setItem(STORE, JSON.stringify(state.recipe))
+// what the poster is made from: albums, songs or a genre (the search and the
+// list adapt; the layers themselves can be mixed)
+const subject = () => state.recipe.subject?.kind ?? "album"
 const usesReading = () => S().family !== "field" // genre, mood and energy only shape Waves and Marbling
 
 // ── groups ───────────────────────────────────────────────────────────────────
@@ -110,7 +114,7 @@ function refresh(...ids) {
     if (!g) continue
     // keep the search box (and what is typed in it) across refreshes
     if (raw === "albums" && searchBox.isConnected) {
-      bodies.albums.replaceChildren(searchBox, ...[buildAlbumList()].flat(Infinity).filter(Boolean))
+      bodies.albums.replaceChildren(...[buildAlbums()].flat(Infinity).filter(Boolean))
       continue
     }
     bodies[raw].replaceChildren(...[g.build()].flat(Infinity).filter((k) => k != null && k !== false))
@@ -162,9 +166,8 @@ function summary() {
   const st = state.comp?.stats
   const d = state.recipe.data
   if (!st) return ($("#summary").textContent = "")
-  const parts = [`${tr.month(d.month, "short")} ${d.year}`, t("poster.albums", { n: st.albums })]
-  if (st.minutes) parts.push(dur(st.minutes))
-  $("#summary").textContent = parts.join(" · ")
+  // the same words as the key on the poster: albums, songs, a genre's currents
+  $("#summary").textContent = [`${tr.month(d.month, "short")} ${d.year}`, posterText(state.comp, tr).line1].filter(Boolean).join(" · ")
 }
 /** what the engine could not know, said plainly */
 function notices() {
@@ -180,16 +183,29 @@ function buildPeriod() {
   return [
     h("div", { class: "months" },
       Array.from({ length: 12 }, (_, i) =>
-        h("button", { class: "chip", "aria-pressed": String(d.month === i + 1), on: { click: () => { d.month = i + 1; changed("period", "albums") } } }, tr.month(i + 1, "short")))),
+        h("button", { class: "chip", "aria-pressed": String(d.month === i + 1), on: { click: () => { d.month = i + 1; repulse(); changed("period", "albums") } } }, tr.month(i + 1, "short")))),
     h("div", { class: "stepper" },
-      h("button", { class: "btn", "aria-label": t("period.prevYear"), on: { click: () => { d.year--; changed("period") } } }, "−"),
+      h("button", { class: "btn", "aria-label": t("period.prevYear"), on: { click: () => { d.year--; repulse(); changed("period") } } }, "−"),
       h("div", { class: "value" }, d.year),
-      h("button", { class: "btn", "aria-label": t("period.nextYear"), on: { click: () => { d.year++; changed("period") } } }, "+")),
+      h("button", { class: "btn", "aria-label": t("period.nextYear"), on: { click: () => { d.year++; repulse(); changed("period") } } }, "+")),
     h("p", { class: "note" }, t("period.note")),
   ]
 }
 
-// 01 — albums: find by name, then everything else is optional
+/** a genre's pulse is written on the weekdays: a new month moves its days */
+function repulse() {
+  const { year, month } = state.recipe.data
+  for (const g of new Set(albums().filter((a) => a.kind === "genre").map((a) => a.genre))) {
+    if (!genreByKey[g]) continue
+    const fresh = genreRecipe(genreByKey[g], year, month).data.albums
+    for (const a of albums()) {
+      const f = a.kind === "genre" && a.genre === g && fresh.find((x) => x.id === a.id)
+      if (f) Object.assign(a, { days: f.days, dayMinutes: f.dayMinutes, minutes: f.minutes })
+    }
+  }
+}
+
+// 01 — albums, songs or a genre: find by name, then everything else is optional
 const searchInput = h("input", { type: "search", autocomplete: "off", spellcheck: "false", id: "albumSearch", "data-i18n-attr": "placeholder: search.placeholder; aria-label: search.aria" })
 const searchResults = h("div", { class: "results", role: "listbox", "data-i18n-attr": "aria-label: search.results" })
 const searchStatus = h("p", { class: "note search-status", role: "status", "aria-live": "polite" })
@@ -207,12 +223,12 @@ searchInput.addEventListener("input", () => {
     const my = ++searchTicket
     searchStatus.textContent = t("search.searching")
     try {
-      const found = await searchAlbums(q)
+      const found = subject() === "song" ? await searchSongs(q) : await searchAlbums(q)
       if (my !== searchTicket) return
       searchStatus.textContent = found.length ? "" : t("search.none")
       searchResults.replaceChildren(...found.map((r) =>
         h("button", { class: "result", role: "option", type: "button", on: { click: () => addFound(r) } },
-          h("span", { class: "t" }, r.title), h("span", { class: "a" }, r.tracks ? `${r.artist} · ${t("poster.tracks", { n: r.tracks })}` : r.artist))))
+          h("span", { class: "t" }, r.title), h("span", { class: "a" }, r.kind === "song" ? [r.artist, r.album].filter(Boolean).join(" · ") : r.tracks ? `${r.artist} · ${t("poster.tracks", { n: r.tracks })}` : r.artist))))
     } catch {
       if (my === searchTicket) searchStatus.textContent = t("search.error")
     }
@@ -222,8 +238,17 @@ searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchRe
 
 async function addFound(r) {
   // the demonstration albums leave as soon as real music arrives
-  if (albums().every((a) => a.demo)) state.recipe.data.albums = []
-  const a = { id: uid(), title: r.title, artist: r.artist, tracks: r.tracks, palette: [], loading: "album" }
+  const fresh = albums().every((a) => a.demo) || !albums().length
+  if (fresh) state.recipe.data.albums = []
+  const song = r.kind === "song"
+  // a poster begun from a song is drawn as Waves, the form that answers to
+  // the music itself (energy, mood, song length), not only to when it played
+  if (fresh && song && S().family === "field") {
+    S().family = "waves"
+    for (const k of ["span", "anchor"]) S()[k] = DEFAULT_SETTINGS[k]
+    refresh("flow", "composition")
+  }
+  const a = { id: uid(), kind: song ? "song" : "album", title: r.title, artist: r.artist, tracks: song ? 1 : r.tracks, palette: [], loading: "album" }
   albums().push(a)
   state.selected = a.id
   searchInput.value = ""
@@ -231,7 +256,7 @@ async function addFound(r) {
   searchStatus.textContent = ""
   changed("albums")
   try {
-    const read = await readAlbum(r.id, (stage) => { a.loading = stage; refresh("albums") })
+    const read = await (song ? readSong : readAlbum)(r.id, (stage) => { a.loading = stage; refresh("albums") })
     Object.assign(a, read)
   } catch {
     a.failed = true
@@ -242,7 +267,45 @@ async function addFound(r) {
 
 let dragId = null
 function buildAlbums() {
-  return [searchBox, buildAlbumList()]
+  const kind = subject()
+  const pick = h("div", { class: "subject" },
+    seg([["album", t("subject.album")], ["song", t("subject.song")], ["genre", t("subject.genre")]], kind, (v) => {
+      state.recipe.subject = { ...(state.recipe.subject ?? {}), kind: v }
+      save()
+      refresh("albums")
+      if (v !== "genre") setTimeout(() => searchInput.focus(), 0)
+    }))
+  // the search box reads as what it looks for
+  const sfx = kind === "song" ? "Song" : ""
+  searchInput.dataset.i18nAttr = `placeholder: search.placeholder${sfx}; aria-label: search.aria${sfx}`
+  searchInput.placeholder = t(`search.placeholder${sfx}`)
+  searchInput.setAttribute("aria-label", t(`search.aria${sfx}`))
+  const label = searchBox.querySelector(".search-label")
+  label.dataset.i18n = `search.label${sfx}`
+  label.textContent = t(`search.label${sfx}`)
+  if (kind === "genre") return [pick, buildGenres(), buildAlbumList()]
+  return [pick, searchBox, buildAlbumList()]
+}
+// a genre: its currents become the layers, and its form is applied
+function buildGenres() {
+  const current = state.recipe.subject?.genre
+  return h("div", { class: "genres-pick" },
+    h("div", { class: "genres", role: "group", "aria-label": t("subject.genre") },
+      GENRES.map((g) => h("button", { class: "chip genre", type: "button", "aria-pressed": String(current === g.key && albums().some((a) => a.genre === g.key)), on: { click: () => useGenre(g.key) } },
+        h("b", {}, t(`genre.${g.key}`)), h("small", {}, t(`genre.${g.key}.blurb`))))),
+    h("p", { class: "note" }, t("subject.genreNote")))
+}
+function useGenre(key) {
+  const g = genreByKey[key]
+  const { year, month } = state.recipe.data
+  const r = genreRecipe(g, year, month)
+  // albums and songs already chosen stay, after the genre's currents
+  const kept = albums().filter((a) => !a.demo && a.kind !== "genre")
+  state.recipe = { ...state.recipe, seed: r.seed, subject: r.subject, data: { year, month, albums: [...r.data.albums, ...kept] }, settings: { ...DEFAULT_SETTINGS, ...r.settings, text: S().text, border: S().border } }
+  state.selected = null
+  state.seeds = []
+  changed()
+  refreshAll()
 }
 function readingOf(a) {
   if (a.loading) return t(`reading.loading.${a.loading}`)
@@ -288,7 +351,7 @@ function buildAlbumList() {
         h("span", { class: "rank", title: t("album.dragHint") }, String(i + 1).padStart(2, "0")),
         h("div", { style: { minWidth: 0 } },
           h("div", { class: "t" }, a.title || t("album.untitled")),
-          h("div", { class: "a" }, a.artist || t("album.artist")),
+          h("div", { class: "a" }, a.kind === "genre" ? t("album.genreOf", { genre: t(`genre.${a.genre}`) }) : a.kind === "song" ? [a.artist || t("album.artist"), a.album].filter(Boolean).join(" · ") : a.artist || t("album.artist")),
           h("div", { class: "reading" }, readingOf(a)),
           h("div", { class: "swatches" }, (a.palette || []).map((c) => h("i", { style: { background: c.hex, flex: c.weight || 1 } })))),
         h("div", { class: "album-tools" },
