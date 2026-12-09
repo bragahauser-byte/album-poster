@@ -6,6 +6,8 @@ import { fieldBlueprint } from "../app/engine/blueprint.js"
 import { DEMO_GALLERY, demoRecipe, leadOf } from "../app/demo-gallery.js"
 import { applyDom, dict, langSwitch, onLang, savedLang, setLang, t, tr } from "../app/i18n.js"
 import { galleryReady, listPosters, reportPoster } from "../app/gallery.js"
+import { PLOT, layoutPoint } from "../app/engine/field.js"
+import { createMotion } from "./hero-motion.js"
 
 const $ = (s) => document.querySelector(s)
 for (const e of document.querySelectorAll("[data-algo]")) e.textContent = ALGORITHM
@@ -16,8 +18,12 @@ const byKey = Object.fromEntries(DEMO_GALLERY.map((d) => [d.key, d]))
 // The gallery is a plain grid of equal posters (three, two or one to a row,
 // landing.css): no spans per position, so every row is aligned.
 
-// ── blueprint: the first demonstration month, explained ─────────────────────
-const bpComp = compose(recipeOf(DEMO_GALLERY[0]))
+// ── blueprint: the first month of the collection, explained ─────────────────
+// Drawn on the Field's own grid, straight, as in v0.4: days left to right,
+// one row per album, the events on their day and row. The poster may turn
+// that grid onto the sheet (a diagonal, a rise, a circle), but the blueprint
+// shows the system itself, so its grid is never turned or sheared.
+const bpComp = (() => { const r = recipeOf(DEMO_GALLERY[0]); r.settings.layout = "drift"; return compose(r) })()
 function drawBlueprint() {
   const wide = matchMedia("(min-width: 1024px)").matches
   const { svg, items } = fieldBlueprint(bpComp, { mode: wide ? "callouts" : "numbers", t, monthName: tr.month(bpComp.month.month) })
@@ -94,10 +100,84 @@ function observeAll() {
 // so the animation never changes the poster.
 const heroFig = document.querySelector(".open-poster")
 const quiet = matchMedia("(prefers-reduced-motion: reduce)")
+
+// ── which poster opens the page ─────────────────────────────────────────────
+// Six posters of the collection, each with its own way of being built. The
+// first pair is the original opening ("draw"); the others are in
+// hero-motion.js. A visit picks one at random, never the one shown on the
+// last visit; ?hero=1…6 asks for one. Whatever is picked, the last frame is
+// that poster's finished print.
+export const HEROES = [
+  { key: "d01", motion: "draw" },
+  { key: "d09", motion: "rings" },
+  { key: "d02", motion: "radial" },
+  { key: "d04", motion: "layers" },
+  { key: "d08", motion: "pulse" },
+  { key: "d07", motion: "morph" },
+]
+const HERO_LAST = "album-poster/hero/last"
+const hero = (() => {
+  const asked = +new URLSearchParams(location.search).get("hero")
+  if (asked >= 1 && asked <= HEROES.length) return HEROES[asked - 1]
+  let last = -1
+  try { last = +(localStorage.getItem(HERO_LAST) ?? -1) } catch {}
+  const pool = HEROES.map((_, i) => i).filter((i) => i !== last)
+  const i = pool[Math.floor(Math.random() * pool.length)]
+  try { localStorage.setItem(HERO_LAST, String(i)) } catch {}
+  return HEROES[i]
+})()
+if (heroFig) heroFig.dataset.demo = hero.key
+const heroComp = compose(recipeOf(byKey[hero.key]))
+
+/** the finished print takes over once the drawing is complete and the engine
+ *  has delivered it; the build layers are then removed */
+function settleHero(...layers) {
+  const swap = () => {
+    heroFig.classList.add("settling")
+    requestAnimationFrame(() => heroFig.classList.remove("building"))
+    setTimeout(() => { for (const l of layers) l.remove(); heroFig.classList.remove("settling") }, 1300)
+  }
+  if (heroFig.classList.contains("ready")) swap()
+  else heroFig.addEventListener("painted", swap, { once: true })
+}
+
+/** the five newer openings (hero-motion.js): one canvas, painted each frame */
+function buildMotion() {
+  if (quiet.matches || !heroFig) return
+  const final = heroFig.querySelector("canvas.final")
+  const sheet = heroFig.querySelector(".open-sheet")
+  const { w: SW, h: SH } = heroComp.sheet
+  const W = Math.min(1100, Math.round(final.clientWidth * Math.min(2, devicePixelRatio || 1)))
+  if (!W) return
+  const H = Math.round((W * SH) / SW)
+  const motion = createMotion(hero.motion, heroComp, W, H, { layoutPoint, PLOT })
+  if (!motion) return
+  heroFig.classList.add("building")
+  const build = document.createElement("canvas")
+  build.className = "build"
+  build.width = W
+  build.height = H
+  build.setAttribute("aria-hidden", "true")
+  const ctx = build.getContext("2d")
+  motion.paint(ctx)
+  sheet.append(build)
+  const sheetIn = build.animate([{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)" })
+  let t0 = 0, raf = 0
+  const frame = (now) => {
+    const t = now - t0
+    motion.step(t)
+    motion.paint(ctx)
+    if (t < motion.duration) raf = requestAnimationFrame(frame)
+    else settleHero(build)
+  }
+  sheetIn.ready.then(() => { raf = requestAnimationFrame((now) => { t0 = now; frame(now) }) })
+  quiet.addEventListener("change", () => { if (quiet.matches) { cancelAnimationFrame(raf); settleHero(build) } }, { once: true })
+}
 const easeOut = (x) => 1 - (1 - x) ** 3
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
 function buildHero() {
-  const comp = bpComp
+  if (hero.motion !== "draw") return buildMotion()
+  const comp = heroComp
   const F = comp.field
   if (quiet.matches || !heroFig || comp.kind !== "field" || !F?.lines.length) return
   const final = heroFig.querySelector("canvas.final")
@@ -234,15 +314,7 @@ function buildHero() {
   }
   // the finished print takes over once the drawing is complete and the
   // engine has delivered it; the build layers are then removed
-  function settle() {
-    const swap = () => {
-      heroFig.classList.add("settling")
-      requestAnimationFrame(() => heroFig.classList.remove("building"))
-      setTimeout(() => { build.remove(); svg.remove(); heroFig.classList.remove("settling") }, 1300)
-    }
-    if (heroFig.classList.contains("ready")) swap()
-    else heroFig.addEventListener("painted", swap, { once: true })
-  }
+  function settle() { settleHero(build, svg) }
   sheetIn.ready.then(() => { raf = requestAnimationFrame(frame) })
   // a change of mind about motion mid-way: stop and show the print
   quiet.addEventListener("change", () => { if (quiet.matches) { cancelAnimationFrame(raf); settle() } }, { once: true })
@@ -320,23 +392,18 @@ function figureFor(p) {
   fig.append(img, cap)
   return fig
 }
+// The collection has one title and nothing else. Published posters, when a
+// gallery is connected and has some, simply follow the collection in the
+// same grid; without a gallery (or if it cannot be reached) nothing appears.
 async function loadPublished(first = false) {
-  const state = $("#publishedState")
-  if (!galleryReady) {
-    state.textContent = t("gallery.notConfigured")
-    return
-  }
-  if (first) state.textContent = t("gallery.loading")
+  if (!galleryReady) return
   try {
     const { posters, next } = await listPosters({ before: cursor })
     cursor = next
     $("#publishedGrid").append(...posters.map(figureFor))
-    state.textContent = shown ? t("gallery.publishedNote") : t("gallery.empty")
     $("#publishedMore").hidden = !next
     if (first && deepLink) document.getElementById(`p-${deepLink}`)?.scrollIntoView({ block: "center" })
-  } catch {
-    state.textContent = t("gallery.loadFailed")
-  }
+  } catch {}
 }
 $("#publishedMore").addEventListener("click", () => loadPublished())
 

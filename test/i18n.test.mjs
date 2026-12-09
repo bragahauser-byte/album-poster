@@ -5,6 +5,7 @@ import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import { LANGS, makeTr, matchLang } from "../app/i18n-core.js"
 import { DEMO_GALLERY } from "../app/demo-gallery.js"
+import { GENRES } from "../app/genres.js"
 import { FAMILIES, PATHS } from "../app/engine/compose.js"
 import { PAPERS } from "../app/engine/render.js"
 
@@ -40,6 +41,9 @@ test("every key the code uses exists", () => {
   for (const k of Object.keys(PATHS)) used.add(`path.${k}`)
   for (const k of Object.keys(PAPERS)) used.add(`paper.${k}`)
   for (const d of DEMO_GALLERY) used.add(`gallery.${d.key}`).add(`persona.${d.key}`)
+  for (const g of GENRES) used.add(`genre.${g.key}`).add(`genre.${g.key}.blurb`)
+  for (const k of ["", "Song"]) used.add(`search.label${k}`).add(`search.placeholder${k}`).add(`search.aria${k}`)
+  for (const k of ["albums", "songs", "genres", "tracks"]) used.add(`poster.${k}`)
   for (const k of ["period", "layers", "events", "repeated", "pigments", "attractors", "flow", "turbulence", "final"]) used.add(`bp.${k}`)
   for (const k of ["period", "layers", "events", "intensity", "repeated", "pigments", "ground", "attractors", "flow", "turbulence", "seed"]) used.add(`map.${k}.dt`).add(`map.${k}.dd`)
   for (const k of ["noCounts", "partialCounts", "noDates", "undated", "evenSplit", "paletteEstimated"]) used.add(`notice.${k}`)

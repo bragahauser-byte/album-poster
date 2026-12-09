@@ -43,9 +43,15 @@ npm test
   - sem números, os pesos são iguais; sem datas, a grade é por álbum. **Nada é inventado**, e o editor diz o que faltou.
 - **Blueprint só em vetores:** grade, eventos, atratores, fluxo e turbulência, com nove legendas ligadas por guias, sem imagem nenhuma. É responsivo: 12 colunas no desktop, 8 no tablet e 4 no celular.
 - **Galeria:**
-  - a coleção: 12 pôsteres de álbuns reais, um por perfil de ouvinte (indie rock, rock clássico, samba, MPB, suingue brasileiro, nova música brasileira, eletrônica, pop, R&B alternativo, hip-hop, indie folk e dream pop, pop latino e experimental), gerados ao vivo pelo motor;
+  - a coleção: 12 pôsteres de álbuns reais, um por perfil de ouvinte (indie rock, rock clássico, samba, MPB, suingue brasileiro, nova música brasileira, eletrônica, pop, R&B alternativo, hip-hop, indie folk e dream pop, pop latino e experimental), todos em Field ou Waves e gerados ao vivo pelo motor (as exportações finais estão em `assets/posters/`);
   - pôsteres publicados pelas pessoas com nome, sem login: **Publicar pôster** → nome → confirmar. Só a imagem (sem lista de álbuns nem números) e o nome ficam públicos;
   - denúncia e remoção. Ver [`docs/GALLERY.md`](docs/GALLERY.md).
+- **Álbum, música ou gênero (v0.6):** o grupo 01 do editor (Música) escolhe do que o pôster é feito.
+  - **Álbum:** como antes, busca no Deezer, cores da capa.
+  - **Música:** busca de faixas no Deezer; a música lê o próprio BPM, volume e duração, os gêneros do disco em que está e as tags do MusicBrainz, e as cores vêm da capa desse disco. Um pôster começado por uma música é desenhado em Waves, a forma que responde à energia, ao humor e à duração.
+  - **Gênero:** doze gêneros (heavy metal, funk brasileiro, samba, MPB, forró, música brasileira, rock, indie rock, música eletrônica, hip-hop, jazz e pop). Cada um traz vertentes reais como camadas, uma paleta desenhada para ele (o único lugar em que a cor é escolhida pelo gênero; pôsteres de álbum continuam só com as cores das capas), o seu pulso escrito no mês e a forma que lhe cabe. Ver `app/genres.js`.
+  - As camadas podem ser misturadas: um gênero mais um álbum ou uma música.
+- **Abertura em seis versões (v0.6):** o pôster à direita da entrada muda a cada visita (nunca o mesmo da última vez), cada um com sua forma de se construir: o desenho original (#01), anéis (#09), radial (#02), camadas (#04), pulso (#08) e metamorfose (#07). O último quadro é sempre a impressão do pôster; com movimento reduzido, a impressão aparece direto. `?hero=1…6` escolhe uma. Ver `landing/hero-motion.js` e `assets/README.md`.
 - **Quatro idiomas:** português (padrão), inglês, francês e espanhol, em `locales/*.json`.
   - O idioma é detectado pelo navegador e pode ser trocado em PT · EN · FR · ES; a escolha fica salva no aparelho.
   - A legenda do pôster, as datas e os números também seguem o idioma.

@@ -112,14 +112,17 @@ export function normalize(recipe) {
   const firstWeekday = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7 // monday = 0
   const estimated = []
   const albums = recipe.data.albums
-    .filter((a) => a.title?.trim() && a.artist?.trim())
+    // a layer needs a title; albums and songs also an artist, a genre does not
+    .filter((a) => a.title?.trim() && (a.kind === "genre" || a.artist?.trim()))
     .map((a, rank) => {
-      const key = a.id || `${a.title}␟${a.artist}`
-      const tracks = positive(a.tracks) ?? (estimated.push(`${a.title}: faixas`), 10)
+      const key = a.id || `${a.title}␟${a.artist ?? ""}`
+      const kind = a.kind === "song" || a.kind === "genre" ? a.kind : "album"
+      // a song is one track; a genre has none to count
+      const tracks = kind === "song" ? 1 : kind === "genre" ? 0 : positive(a.tracks) ?? (estimated.push(`${a.title}: faixas`), 10)
       const ch = a.character ?? {}
-      const length = positive(a.length) ?? positive(ch.length) ?? (positive(a.albumMinutes) ? (a.albumMinutes * 60) / tracks : 240)
+      const length = positive(a.length) ?? positive(ch.length) ?? (positive(a.albumMinutes) && tracks ? (a.albumMinutes * 60) / tracks : 240)
       // heard once, start to end, unless the person says more
-      const plays = positive(a.plays) ?? (estimated.push(`${a.title}: reproduções`), tracks)
+      const plays = positive(a.plays) ?? (kind === "genre" ? Math.max(1, (a.days || []).length) : (estimated.push(`${a.title}: reproduções`), tracks))
       const minutes = positive(a.minutes) ?? (estimated.push(`${a.title}: minutos`), Math.round((plays * length) / 60))
       const favorites = (a.favorites || [])
         .filter((f) => f.title?.trim())
@@ -130,7 +133,7 @@ export function normalize(recipe) {
       const energy = unit(a.energy) ?? unit(ch.energy) ?? 0.5
       const valence = unit(a.valence) ?? unit(ch.valence) ?? 0.5
       const gesture = ch.gesture ?? (energy > 0.62 ? "comb" : energy < 0.38 ? "breath" : "rings")
-      return { key, rank, title: a.title.trim(), artist: a.artist.trim(), tracks, plays, minutes, favorites, days, palette, energy, valence, length, gesture, genre: ch.genre ?? null }
+      return { key, rank, kind, title: a.title.trim(), artist: (a.artist ?? "").trim(), tracks, plays, minutes, favorites, days, palette, energy, valence, length, gesture, genre: ch.genre ?? null }
     })
   return { year, month, daysInMonth, firstWeekday, albums, estimated }
 }

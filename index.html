@@ -36,8 +36,7 @@
   </section>
 
   <section class="blueprint-section" id="blueprint">
-    <p class="section-label" data-i18n="bp.section"></p>
-    <p class="bp-intro" data-i18n="bp.intro"></p>
+    <h2 class="section-label" data-i18n="bp.section"></h2>
     <!-- vectors only: no picture of the poster, no cover, no image of any kind -->
     <figure class="bp-figure" id="bpFigure"></figure>
     <ol class="bp-legend" id="bpLegend"></ol>
@@ -47,17 +46,14 @@
     <p class="ticker" aria-hidden="true"><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span><span data-i18n="gallery.ticker"></span></p>
 
     <div class="gallery-head">
-      <h2 data-i18n="gallery.published"></h2>
-      <p class="gallery-note" id="publishedState" role="status" aria-live="polite"></p>
-    </div>
-    <div class="grid" id="publishedGrid"></div>
-    <button class="more" id="publishedMore" hidden data-i18n="gallery.more"></button>
-
-    <div class="gallery-head">
       <h2 data-i18n="gallery.demos"></h2>
-      <p class="gallery-note" data-i18n="gallery.demosNote"></p>
     </div>
     <div class="grid" id="demoGrid"></div>
+    <!-- posters people publish from the editor join the collection here, in
+         the same grid, once a public gallery is connected (docs/GALLERY.md);
+         with none connected, nothing is shown and nothing is said -->
+    <div class="grid published-grid" id="publishedGrid"></div>
+    <button class="more" id="publishedMore" hidden data-i18n="gallery.more"></button>
   </section>
 
   <section class="mapping">
