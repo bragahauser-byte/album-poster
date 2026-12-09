@@ -39,7 +39,7 @@ test("every key the code uses exists", () => {
   for (const k of Object.keys(FAMILIES)) used.add(`form.${k}`).add(`form.${k}.blurb`)
   for (const k of Object.keys(PATHS)) used.add(`path.${k}`)
   for (const k of Object.keys(PAPERS)) used.add(`paper.${k}`)
-  for (const d of DEMO_GALLERY) used.add(`gallery.${d.key}`)
+  for (const d of DEMO_GALLERY) used.add(`gallery.${d.key}`).add(`persona.${d.key}`)
   for (const k of ["period", "layers", "events", "repeated", "pigments", "attractors", "flow", "turbulence", "final"]) used.add(`bp.${k}`)
   for (const k of ["period", "layers", "events", "intensity", "repeated", "pigments", "ground", "attractors", "flow", "turbulence", "seed"]) used.add(`map.${k}.dt`).add(`map.${k}.dd`)
   for (const k of ["noCounts", "partialCounts", "noDates", "undated", "evenSplit", "paletteEstimated"]) used.add(`notice.${k}`)

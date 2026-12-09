@@ -92,9 +92,14 @@ test("the ground follows the pigments: light for dark covers, dark for light one
 
 test("the twelve-plus demonstrations are all different", () => {
   assert.ok(DEMO_GALLERY.length >= 12)
-  const sig = new Set(DEMO_GALLERY.map((d) => { const r = demoRecipe(d); r.settings = { ...DEFAULT_SETTINGS, ...r.settings }; const c = compose(r); return c.kind === "field" ? `${c.field.ground}/${c.field.events.length}/${c.field.lines.length}` : `${c.kind}/${c.waves?.ground}/${c.waves?.count}` }))
+  const sig = new Set(DEMO_GALLERY.map((d) => { const r = demoRecipe(d); r.settings = { ...DEFAULT_SETTINGS, ...r.settings }; const c = compose(r); return c.kind === "field" ? `${c.field.ground}/${c.field.events.length}/${c.field.lines.length}` : c.kind === "waves" ? `waves/${c.waves.ground}/${c.waves.count}` : `${d.family}/${c.palette?.map?.((p) => p.hex ?? p).join(",")}` }))
   assert.equal(sig.size, DEMO_GALLERY.length)
-  for (const d of DEMO_GALLERY) for (const a of d.data.albums) assert.match(a.artist, /\(demo\)$/)
+  // real records: every album names its artist, its release year and its track count
+  for (const d of DEMO_GALLERY) for (const a of d.data.albums) {
+    assert.ok(a.artist.trim() && !/demo/i.test(a.artist), a.title)
+    assert.ok(Number.isInteger(a.released) && a.released >= 1950 && a.released <= 2026, a.title)
+    assert.ok(Number.isInteger(a.tracks) && a.tracks > 0, a.title)
+  }
 })
 
 test("the blueprint is vectors only and names its nine parts", () => {

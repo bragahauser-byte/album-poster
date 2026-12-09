@@ -43,7 +43,7 @@ npm test
   - sem números, os pesos são iguais; sem datas, a grade é por álbum. **Nada é inventado**, e o editor diz o que faltou.
 - **Blueprint só em vetores:** grade, eventos, atratores, fluxo e turbulência, com nove legendas ligadas por guias, sem imagem nenhuma. É responsivo: 12 colunas no desktop, 8 no tablet e 4 no celular.
 - **Galeria:**
-  - 13 demonstrações diferentes, geradas ao vivo pelo motor e identificadas como tal;
+  - a coleção: 12 pôsteres de álbuns reais, um por perfil de ouvinte (indie rock, rock clássico, samba, MPB, suingue brasileiro, nova música brasileira, eletrônica, pop, R&B alternativo, hip-hop, indie folk e dream pop, pop latino e experimental), gerados ao vivo pelo motor;
   - pôsteres publicados pelas pessoas com nome, sem login: **Publicar pôster** → nome → confirmar. Só a imagem (sem lista de álbuns nem números) e o nome ficam públicos;
   - denúncia e remoção. Ver [`docs/GALLERY.md`](docs/GALLERY.md).
 - **Quatro idiomas:** português (padrão), inglês, francês e espanhol, em `locales/*.json`.
@@ -63,7 +63,7 @@ npm test
 - **Editor em dois territórios:**
   - à esquerda, um painel com sete grupos: Albums (sempre o primeiro, com a busca por nome), Month, Form, Colour & Paper, Texture, Composition e Export. Só Albums começa aberto; o resto é opcional;
   - à direita, o pôster A3 grande, com zoom e aproximação do tamanho real.
-- **Três álbuns de demonstração**, inventados e identificados como tal na interface.
+- **Mês de exemplo no editor:** os três álbuns reais do primeiro pôster da coleção, com escuta imaginada, identificados como exemplo na interface.
 - **Adicionar álbum pelo nome:** a busca usa a API pública do Deezer (álbum, faixas, BPM e volume) e as tags do MusicBrainz (o consenso dos ouvintes sobre o gênero). Daí sai a leitura de cada álbum: calmo ↔ agitado, melancólico ↔ alegre, faixas curtas ou longas. A leitura aparece no cartão e pode ser corrigida com dois sliders.
 - **Blueprint, como o do GenCup:** cada célula do pôster é um dia do mês; cada álbum penteia a água a partir do seu lado (linhas mais fortes e frequentes quanto mais agitado, subindo se alegre, descendo se melancólico); favoritas são gols com campo de gravidade; dois álbuns na mesma semana cortam uma costura quando as capas contrastam e se fundem quando concordam. O botão Blueprint sobrepõe esse diagrama ao pôster.
 - **Álbuns:** adicionar pela busca ou à mão, editar, remover e reordenar (arrastando ou com setas). A ordem é a preferência.
@@ -101,8 +101,8 @@ app/
   i18n.js, i18n-core.js            idiomas: detecção, troca, plurais, datas
   gallery.js                       cliente da galeria (listar, publicar, denunciar)
   render-worker.js                 renderização fora da thread principal (Web Worker)
-  demo-data.js                     três álbuns inventados (demonstração)
-  demo-gallery.js                  13 meses inventados para a galeria
+  demo-data.js                     mês de exemplo do editor (o primeiro pôster da coleção)
+  demo-gallery.js                  a coleção: 12 ouvintes, álbuns reais, meses imaginados
   lookup.js                        busca por nome: Deezer (JSONP) e MusicBrainz
   engine/
     field.js     Field: leitura sem invenção, grade, campo de fluxo, atratores, turbulência, fundo
@@ -120,7 +120,7 @@ test/            testes do motor (node --test)
 
 ## Direitos
 
-- **Conteúdo de terceiros:** o repositório não contém capas de álbuns, músicas nem imagens de referências. Os álbuns de demonstração são inventados.
+- **Conteúdo de terceiros:** o repositório não contém capas de álbuns, músicas nem imagens de referências. A coleção usa álbuns reais (título, artista, ano e número de faixas conferidos no catálogo); as paletas são só as proporções de cor que o próprio app lê das capas, e os ouvintes e seus meses são imaginados.
 - **Marcas:** nenhum asset, logotipo ou fonte da Apple ou de outras plataformas. A referência ao Apple Music é conceitual (ver `docs/ART_DIRECTION.md`).
 - **Fontes:** Instrument Sans e Instrument Serif (The Instrument Sans/Serif Project Authors), SIL Open Font License 1.1, em `app/fonts/instrument/` com a licença (`OFL.txt`). Sans em controles, rótulos e números; Serif nos títulos e no mês do pôster.
 - **Licença do código:** ainda não definida.

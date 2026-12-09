@@ -36,7 +36,7 @@ test("energy decides how hard an album combs the water", () => {
   const calm = clone(DEMO_RECIPE), agitated = clone(DEMO_RECIPE)
   calm.data.albums[1].energy = 0.1
   agitated.data.albums[1].energy = 1
-  const strokes = (r) => ops(compose(r), "comb").filter((l) => l.album === "Ochre Season")
+  const strokes = (r) => ops(compose(r), "comb").filter((l) => l.album === "AM")
   const sum = (xs) => xs.reduce((t, l) => t + Math.abs(l.shift), 0)
   assert.ok(strokes(agitated).length > strokes(calm).length * 2)
   assert.ok(sum(strokes(agitated)) > sum(strokes(calm)) * 3)

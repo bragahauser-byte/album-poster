@@ -3,7 +3,7 @@
 // the editor uses. Every word comes from locales/<lang>.json.
 import { ALGORITHM, DEFAULT_SETTINGS, compose } from "../app/engine/compose.js"
 import { fieldBlueprint } from "../app/engine/blueprint.js"
-import { DEMO_GALLERY, demoRecipe } from "../app/demo-gallery.js"
+import { DEMO_GALLERY, demoRecipe, leadOf } from "../app/demo-gallery.js"
 import { applyDom, dict, langSwitch, onLang, savedLang, setLang, t, tr } from "../app/i18n.js"
 import { galleryReady, listPosters, reportPoster } from "../app/gallery.js"
 
@@ -257,14 +257,16 @@ function drawDemos() {
     fig.dataset.demo = d.key
     const canvas = document.createElement("canvas")
     const m = d.data
-    canvas.setAttribute("aria-label", t("gallery.demoAria", { n: i + 1, form: t(`form.${d.family}`) }))
+    const lead = leadOf(d)
+    canvas.setAttribute("aria-label", t("gallery.demoAria", { n: i + 1, album: lead.title, artist: lead.artist, form: t(`form.${d.family}`) }))
     const cap = document.createElement("figcaption")
+    // who listens, the record that leads the month, then how it was drawn
     const head = document.createElement("b")
-    head.textContent = `#${String(i + 1).padStart(2, "0")} · ${t("gallery.demoTag")}`
+    head.textContent = `#${String(i + 1).padStart(2, "0")} · ${t(`persona.${d.key}`)}`
     const line = document.createElement("span")
-    line.textContent = `${t(`form.${d.family}`)} · ${t("poster.albums", { n: m.albums.length })} · ${tr.month(m.month)} ${m.year}`
+    line.textContent = `${lead.title} — ${lead.artist} · ${lead.released}`
     const why = document.createElement("small")
-    why.textContent = t(`gallery.${d.key}`)
+    why.textContent = `${t(`gallery.${d.key}`)} ${t(`form.${d.family}`)} · ${tr.month(m.month)} ${m.year}.`
     cap.append(head, line, why)
     fig.append(canvas, cap)
     return fig
