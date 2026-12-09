@@ -79,7 +79,9 @@
   "gallery.d10": "Pochettes sombres : le fond devient clair pour qu'elles se lisent.",
   "gallery.d11": "L'écoute grandit de semaine en semaine.",
   "gallery.d12": "Le mois de référence en Vagues.",
-  "gallery.d13": "Le mois de référence en Marbrure.",
+  "gallery.d13": "Un ruban plus grand que la feuille : un mois long et calme, vu de près.",
+  "gallery.d14": "Pochettes sombres sur fond clair ; le mois monte en diagonale.",
+  "gallery.d15": "Six albums en anneaux concentriques : le temps tourne autour du centre.",
 
   "map.title": "DONNÉES → FORME",
   "map.period.dt": "PÉRIODE",
@@ -289,6 +291,12 @@
   "texture.porosity": "Porosité",
 
   "comp.path": "Parcours",
+  "comp.layout": "Disposition",
+  "comp.reach": "Portée jusqu'aux bords",
+  "layout.drift": "Dérive",
+  "layout.diagonal": "Diagonale",
+  "layout.rise": "Montée",
+  "layout.radial": "Radial",
   "path.calendar": "Calendrier",
   "path.descend": "Descente",
   "path.diagonal": "Diagonale",

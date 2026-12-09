@@ -27,7 +27,11 @@
       </ul>
     </div>
     <figure class="open-poster poster" data-demo="d01">
-      <canvas data-i18n-attr="aria-label: home.posterAria"></canvas>
+      <!-- the poster builds itself here (landing.js), then the finished print
+           from the engine takes its place: the last frame is the poster -->
+      <div class="open-sheet">
+        <canvas class="final" data-i18n-attr="aria-label: home.posterAria"></canvas>
+      </div>
     </figure>
   </section>
 

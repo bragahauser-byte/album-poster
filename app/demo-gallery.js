@@ -61,7 +61,7 @@ export const DEMO_GALLERY = [
   },
   {
     // no dates at all: one column per album, nothing is placed in time
-    key: "d06", seed: 1971, family: "field", size: "s",
+    key: "d06", seed: 1971, family: "field", size: "s", settings: { layout: "rise" },
     data: { year: 2026, month: 6, albums: [
       A("Field Notes", "Wren Hollow", P(["#606C38", .5], ["#FEFAE0", .3], ["#BC6C25", .2]), { minutes: 300 }),
       A("Brass Garden", "Ondine", P(["#DDA15E", .6], ["#283618", .4]), { minutes: 140 }),
@@ -80,7 +80,7 @@ export const DEMO_GALLERY = [
   },
   {
     // a burst: one album seventeen hours in three days, everything else quiet
-    key: "d08", seed: 7350, family: "field", size: "l",
+    key: "d08", seed: 7350, family: "field", size: "l", settings: { layout: "radial" },
     data: { year: 2026, month: 10, albums: [
       A("Red Signal", "Static Bloom", P(["#9D0208", .4], ["#F48C06", .35], ["#FFBA08", .25]), { minutes: 1020, days: [12, 13, 14], dayMinutes: { 12: 240, 13: 480, 14: 300 }, favorites: [fav("Flare", 60), fav("Siren Song", 31)] }),
       A("Grey Hours", "Paulo Dune", P(["#6C757D", .6], ["#DEE2E6", .4]), { minutes: 90, days: [2, 8, 20, 27] }),
@@ -107,7 +107,7 @@ export const DEMO_GALLERY = [
   },
   {
     // the month ends loud: listening grows week by week
-    key: "d11", seed: 1404, family: "field", size: "s",
+    key: "d11", seed: 1404, family: "field", size: "s", settings: { layout: "diagonal" },
     data: { year: 2026, month: 4, albums: [
       A("Ascent", "Kite Engine", P(["#F15BB5", .4], ["#FEE440", .35], ["#00BBF9", .25]), { minutes: 700, days: range(18, 30), dayMinutes: Object.fromEntries(range(18, 30).map((d) => [d, (d - 15) * 8])), favorites: [fav("Climb", 20)] }),
       A("First Light", "Ona", P(["#00F5D4", .6], ["#9B5DE5", .4]), { minutes: 180, days: [1, 8, 15, 22, 29] }),
@@ -119,18 +119,48 @@ export const DEMO_GALLERY = [
     data: null, // filled below from #01
   },
   {
-    // and as Marbling
-    key: "d13", seed: 1107, family: "auto", size: "s",
-    data: null,
+    // a ribbon larger than the sheet: one long, calm month on a red ground,
+    // seen from close by, its outer loops running off three edges
+    key: "d13", seed: 2611, family: "waves", size: "m", settings: { span: 1.45, anchor: [0.6, 0.43], density: 0.75, vibration: 0.3, turbulence: 0.25 },
+    data: { year: 2026, month: 1, albums: [
+      A("Red Field Sessions", "Mareh", P(["#C4432F", .46], ["#F2D6BD", .24], ["#2F6F73", .18], ["#18202B", .12]), { minutes: 940, plays: 190, days: range(1, 31).filter((d) => d % 6 !== 0), favorites: [fav("Long Shore", 26)] }),
+      A("Paper Moon Radio", "Ilse Tanaka", P(["#8CC7BE", .42], ["#F4EADA", .33], ["#E58B6D", .25]), { minutes: 260, plays: 58, days: [6, 12, 18, 24, 30], favorites: [fav("Static Garden", 9)] }),
+    ] },
+  },
+  {
+    // dark covers on a light ground, laid along a diagonal: the month
+    // climbs from the lower left to the upper right
+    key: "d14", seed: 5172, family: "field", size: "m", settings: { layout: "diagonal", reach: 0.55 },
+    data: { year: 2025, month: 9, albums: [
+      A("Ink Atlas", "Hollow Coast", P(["#1D3557", .45], ["#E63946", .3], ["#457B9D", .25]), { minutes: 480, plays: 110, days: [3, 4, 5, 11, 12, 18, 19, 20, 26], favorites: [fav("Margins", 16)] }),
+      A("Rust & Rain", "Oda Vale", P(["#7F2E1F", .5], ["#D08C60", .3], ["#2B2B2B", .2]), { minutes: 210, plays: 44, days: [7, 8, 14, 21, 28] }),
+      A("Blue Hour Index", "Sora Mint", P(["#264653", .55], ["#2A9D8F", .45]), { minutes: 120, plays: 30, days: [1, 15, 16, 29, 30] }),
+    ] },
+  },
+  {
+    // six albums as concentric rings: time turns around the centre
+    key: "d15", seed: 9031, family: "field", size: "m", settings: { layout: "radial", reach: 0.3, turbulence: 0.12, flow: 0.9 },
+    data: { year: 2025, month: 12, albums: [
+      A("Orbit Songs", "Lumen Bay", P(["#F6BD60", .5], ["#F7EDE2", .3], ["#84A59D", .2]), { minutes: 640, plays: 150, days: range(1, 31, 2), favorites: [fav("Perihelion", 20)] }),
+      A("Soft Machines", "Vera Kline", P(["#F28482", .6], ["#F5CAC3", .4]), { minutes: 380, plays: 90, days: range(2, 30, 3) }),
+      A("Cold Lake", "Aune", P(["#84A59D", .55], ["#DDE5B6", .45]), { minutes: 260, plays: 60, days: [5, 6, 12, 13, 19, 20] }),
+      A("Velvet Static", "Nightjar", P(["#9D8DF1", .6], ["#E2DAFF", .4]), { minutes: 150, plays: 33, days: [9, 10, 23, 24] }),
+      A("Salt Letters", "Bruma", P(["#B8DEDC", .7], ["#5E8C8A", .3]), { minutes: 90, plays: 20, days: [16, 27] }),
+      A("Last Ember", "Fogo Lento", P(["#E76F51", .7], ["#F4A261", .3]), { minutes: 70, plays: 14, days: [30, 31], favorites: [fav("Coal", 6)] }),
+    ] },
   },
 ]
 DEMO_GALLERY[11].data = DEMO_GALLERY[0].data
-DEMO_GALLERY[12].data = DEMO_GALLERY[0].data
 // Waves and Marbling read the music's character; the demo gives one
 for (const [i, a] of DEMO_GALLERY[0].data.albums.entries()) a.character = [
   { genre: "dream pop", energy: 0.36, valence: 0.44, length: 262, gesture: "breath", sources: ["demo"] },
   { genre: "alternative rock", energy: 0.78, valence: 0.34, length: 214, gesture: "comb", sources: ["demo"] },
   { genre: "house", energy: 0.72, valence: 0.74, length: 371, gesture: "rings", sources: ["demo"] },
 ][i]
+// the music of #13: calm, warm, long songs (one slow fold, few lobes)
+for (const [i, a] of DEMO_GALLERY[12].data.albums.entries()) a.character = [
+  { genre: "ambient", energy: 0.42, valence: 0.62, length: 352, gesture: "breath", sources: ["demo"] },
+  { genre: "art pop", energy: 0.55, valence: 0.7, length: 236, gesture: "rings", sources: ["demo"] },
+][i]
 
-export const demoRecipe = (d) => ({ seed: d.seed, data: structuredClone(d.data), settings: { family: d.family } })
+export const demoRecipe = (d) => ({ seed: d.seed, data: structuredClone(d.data), settings: { family: d.family, ...d.settings } })

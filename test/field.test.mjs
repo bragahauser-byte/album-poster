@@ -1,4 +1,4 @@
-// Field (0.4.0), the default form: time, intensity and pigment, nothing invented.
+// Field (0.4.0, layouts and reach in 0.5.0), the default form: time, intensity and pigment, nothing invented.
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { ALGORITHM, DEFAULT_SETTINGS, compose } from "../app/engine/compose.js"
@@ -12,8 +12,8 @@ const recipe = (albums, extra = {}) => ({ seed: 7, data: { year: 2026, month: 11
 const A = (title, o = {}) => ({ title, artist: "X (demo)", palette: [{ hex: "#C8553D", weight: 1 }], ...o })
 const codes = (c) => c.stats.notices.map((n) => n.code)
 
-test("Field is the default form and version 0.4.0", () => {
-  assert.equal(ALGORITHM, "0.4.0")
+test("Field is the default form and version 0.5.0", () => {
+  assert.equal(ALGORITHM, "0.5.0")
   assert.equal(DEFAULT_SETTINGS.family, "field")
   assert.equal(compose(structuredClone(DEMO_RECIPE)).kind, "field")
 })
@@ -92,7 +92,7 @@ test("the ground follows the pigments: light for dark covers, dark for light one
 
 test("the twelve-plus demonstrations are all different", () => {
   assert.ok(DEMO_GALLERY.length >= 12)
-  const sig = new Set(DEMO_GALLERY.map((d) => { const r = demoRecipe(d); r.settings = { ...DEFAULT_SETTINGS, ...r.settings }; const c = compose(r); return c.kind === "field" ? `${c.field.ground}/${c.field.events.length}/${c.field.lines.length}` : `${c.kind}/${d.family}` }))
+  const sig = new Set(DEMO_GALLERY.map((d) => { const r = demoRecipe(d); r.settings = { ...DEFAULT_SETTINGS, ...r.settings }; const c = compose(r); return c.kind === "field" ? `${c.field.ground}/${c.field.events.length}/${c.field.lines.length}` : `${c.kind}/${c.waves?.ground}/${c.waves?.count}` }))
   assert.equal(sig.size, DEMO_GALLERY.length)
   for (const d of DEMO_GALLERY) for (const a of d.data.albums) assert.match(a.artist, /\(demo\)$/)
 })
@@ -109,4 +109,42 @@ test("the vector export draws every line", () => {
   const c = compose(structuredClone(DEMO_RECIPE))
   const svg = posterSvg(c, { display: "serif", text: "sans" })
   assert.equal((svg.match(/<path /g) ?? []).length, c.field.lines.length)
+})
+
+// ── 0.5.0: layouts, reach, lines free to the edges ─────────────────────────
+import { LAYOUTS, PLOT, layoutOf, layoutPoint } from "../app/engine/field.js"
+import { STREAMS } from "../app/engine/compose.js"
+
+const withSettings = (s) => {
+  const r = demoRecipe(DEMO_GALLERY[0])
+  r.settings = { ...DEFAULT_SETTINGS, ...s }
+  return compose(r)
+}
+
+test("every layout keeps the events and moves only where they sit", () => {
+  const drift = withSettings({ layout: "drift" })
+  for (const k of LAYOUTS) {
+    const c = withSettings({ layout: k })
+    assert.equal(c.field.layout.kind, k)
+    assert.equal(c.field.events.length, drift.field.events.length)
+    assert.deepEqual(c.field.events.map((e) => e.w), drift.field.events.map((e) => e.w))
+    assert.ok(c.field.events.every((e) => e.x > 0 && e.x < 297 && e.y > 0 && e.y < 420), k)
+  }
+  // drift is the identity: the original placement
+  const lay = layoutOf("drift", { w: 297, h: 420 })
+  assert.deepEqual(layoutPoint(lay, PLOT.x0, PLOT.y1), [PLOT.x0, PLOT.y1])
+})
+
+test("lines are no longer stopped by the grid: reach carries some of them to the sheet's edge", () => {
+  const touches = (c) => c.field.lines.filter((l) => { for (let i = 0; i < l.pts.length; i += 2) if (l.pts[i] < 1 || l.pts[i] > 296 || l.pts[i + 1] < 1 || l.pts[i + 1] > 419) return true; return false }).length
+  const none = withSettings({ reach: 0 }), far = withSettings({ reach: 1 })
+  assert.ok(touches(far) > touches(none))
+  assert.ok(touches(far) > 0)
+  // reach draws from its own stream: the ordinary strokes start where they did
+  const src = (l) => [l.pts[l.src * 2], l.pts[l.src * 2 + 1]]
+  assert.deepEqual(src(none.field.lines[0]), src(far.field.lines[0]))
+})
+
+test("the version moves to 0.5.0 without reseeding: streams keep the 0.4.0 key", () => {
+  assert.equal(STREAMS, "0.4.0")
 })

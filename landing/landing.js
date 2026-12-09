@@ -13,18 +13,8 @@ const hasDraft = (() => { try { return Boolean(localStorage.getItem("album-poste
 const recipeOf = (d) => { const r = demoRecipe(d); r.settings = { ...DEFAULT_SETTINGS, ...r.settings }; return r }
 const byKey = Object.fromEntries(DEMO_GALLERY.map((d) => [d.key, d]))
 
-// Editorial grid: spans per position, for 12, 8 and 4 columns. Each row of a
-// pattern fills its columns exactly, so nothing is left hanging.
-const SPANS = {
-  12: [7, 5, 4, 4, 4, 3, 6, 3, 5, 4, 3, 6, 6],
-  8: [5, 3, 4, 4, 3, 5, 8],
-  4: [4, 2, 2],
-}
-// published posters: a steadier rhythm, four, three or two to a row
-const PUBLISHED = { 12: [4, 4, 4, 3, 3, 3, 3], 8: [4, 4, 3, 3, 2], 4: [2, 2] }
-function span(el, i, spans = SPANS) {
-  for (const [cols, pat] of Object.entries(spans)) el.style.setProperty(`--s${cols}`, pat[i % pat.length])
-}
+// The gallery is a plain grid of equal posters (three, two or one to a row,
+// landing.css): no spans per position, so every row is aligned.
 
 // ── blueprint: the first demonstration month, explained ─────────────────────
 const bpComp = compose(recipeOf(DEMO_GALLERY[0]))
@@ -78,6 +68,7 @@ function render(fig) {
         canvas.getContext("2d").drawImage(data.bitmap, 0, 0)
         data.bitmap.close()
         fig.classList.add("ready")
+        fig.dispatchEvent(new Event("painted"))
       }
       resolve()
     })
@@ -93,6 +84,170 @@ function observeAll() {
   for (const fig of document.querySelectorAll(".poster[data-demo]")) io.observe(fig)
 }
 
+// ── the opening poster builds itself ────────────────────────────────────────
+// The month is written in the order it happened. The bare sheet is laid
+// first; the grid of days and albums is drawn over it; each listening event
+// appears on its day; from each event its lines grow outward through the
+// flow, day after day, left to right; the grid withdraws; and last, the
+// finished print from the engine (the same image as in the gallery, with its
+// grain and its key) settles over the drawing. The last frame is that print,
+// so the animation never changes the poster.
+const heroFig = document.querySelector(".open-poster")
+const quiet = matchMedia("(prefers-reduced-motion: reduce)")
+const easeOut = (x) => 1 - (1 - x) ** 3
+const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+function buildHero() {
+  const comp = bpComp
+  const F = comp.field
+  if (quiet.matches || !heroFig || comp.kind !== "field" || !F?.lines.length) return
+  const final = heroFig.querySelector("canvas.final")
+  const sheet = heroFig.querySelector(".open-sheet")
+  const { w: SW, h: SH } = comp.sheet
+  const W = Math.min(1100, Math.round(final.clientWidth * Math.min(2, devicePixelRatio || 1)))
+  if (!W) return
+  const H = Math.round((W * SH) / SW), mm = W / SW
+  heroFig.classList.add("building")
+
+  const build = document.createElement("canvas")
+  build.className = "build"
+  build.width = W
+  build.height = H
+  build.setAttribute("aria-hidden", "true")
+  const ctx = build.getContext("2d")
+  ctx.fillStyle = F.ground
+  ctx.fillRect(0, 0, W, H)
+
+  // the grid, in the poster's own millimetres, in the colour of its key
+  const NS = "http://www.w3.org/2000/svg"
+  const svg = document.createElementNS(NS, "svg")
+  svg.setAttribute("class", "build-grid")
+  svg.setAttribute("viewBox", `0 0 ${SW} ${SH}`)
+  svg.setAttribute("preserveAspectRatio", "none")
+  svg.setAttribute("aria-hidden", "true")
+  svg.style.color = F.textOnGround
+  const G = F.grid
+  const marks = []
+  const line = (x1, y1, x2, y2, o) => {
+    const el = document.createElementNS(NS, "line")
+    for (const [k, v] of Object.entries({ x1, y1, x2, y2 })) el.setAttribute(k, v.toFixed(2))
+    el.setAttribute("stroke", "currentColor")
+    el.setAttribute("stroke-opacity", o)
+    el.setAttribute("vector-effect", "non-scaling-stroke")
+    el.setAttribute("stroke-width", "0.75")
+    svg.append(el)
+    return el
+  }
+  const drift = !F.layout || F.layout.kind === "drift"
+  if (drift) {
+    const cw = (G.x1 - G.x0) / G.cols
+    for (let c = 0; c <= G.cols; c++) {
+      const week = G.mode === "days" && c > 0 && c < G.cols && c % 7 === 0
+      marks.push({ el: line(G.x0 + c * cw, G.y0, G.x0 + c * cw, G.y1, week ? 0.42 : 0.16), at: 420 + c * 20, len: G.y1 - G.y0 })
+    }
+    for (let r = 0; r <= G.rows; r++) {
+      const y = G.y0 + (r * (G.y1 - G.y0)) / Math.max(1, G.rows)
+      marks.push({ el: line(G.x0, y, G.x1, y, 0.22), at: 560 + r * 80, len: G.x1 - G.x0 })
+    }
+  }
+  for (const m of marks) {
+    m.el.setAttribute("stroke-dasharray", m.len)
+    m.el.setAttribute("stroke-dashoffset", m.len)
+    m.el.removeAttribute("vector-effect") // dashes measured in millimetres
+    m.el.setAttribute("stroke-width", (0.75 / mm) * Math.min(2, devicePixelRatio || 1))
+  }
+  // events: a small ring on each day, the area of its weight
+  const firstCol = Math.min(...F.events.map((e) => e.col)), lastCol = Math.max(...F.events.map((e) => e.col), firstCol + 1)
+  const when = (col) => (col - firstCol) / (lastCol - firstCol || 1)
+  const dots = F.events.map((e) => {
+    const c = document.createElementNS(NS, "circle")
+    c.setAttribute("cx", e.x.toFixed(2))
+    c.setAttribute("cy", e.y.toFixed(2))
+    c.setAttribute("r", (0.8 + 2.6 * Math.sqrt(e.w)).toFixed(2))
+    c.setAttribute("fill", "none")
+    c.setAttribute("stroke", "currentColor")
+    c.setAttribute("stroke-width", ((0.9 / mm) * Math.min(2, devicePixelRatio || 1)).toFixed(3))
+    c.style.opacity = 0
+    c.style.transformBox = "fill-box"
+    c.style.transformOrigin = "center"
+    svg.append(c)
+    return { el: c, at: 900 + when(e.col) * 1500 }
+  })
+  sheet.append(build, svg)
+
+  // each line grows from its source, both ways, starting on its day
+  const START = 1000, SPREAD = 1700
+  const plan = F.lines.map((ln, i) => {
+    const n = ln.pts.length / 2
+    const src = Math.min(n - 1, Math.max(0, Math.round(ln.src ?? 0)))
+    const jitter = ((i * 2654435761) >>> 0) / 4294967296 * 260
+    const reach = Math.max(src, n - 1 - src)
+    return { ln, n, src, lo: src, hi: src, at: START + when(ln.col) * SPREAD + jitter, dur: Math.min(2000, 650 + reach * 8) }
+  })
+  const end = Math.max(...plan.map((p) => p.at + p.dur))
+  const t0 = performance.now()
+  const sheetIn = build.animate([{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)" })
+  let gridGone = false, raf = 0
+
+  function frame() {
+    const t = performance.now() - t0
+    for (const m of marks) {
+      const k = easeInOut(Math.min(1, Math.max(0, (t - m.at) / 900)))
+      m.el.setAttribute("stroke-dashoffset", (m.len * (1 - k)).toFixed(2))
+    }
+    for (const d of dots) {
+      const k = easeOut(Math.min(1, Math.max(0, (t - d.at) / 500)))
+      d.el.style.opacity = k
+      d.el.style.transform = `scale(${0.4 + 0.6 * k})`
+    }
+    ctx.globalCompositeOperation = F.blend
+    ctx.lineCap = "butt" // chunks meet end to end, without beads at the joins
+    ctx.lineJoin = "round"
+    for (const p of plan) {
+      if (t < p.at || (p.lo === 0 && p.hi === p.n - 1)) continue
+      const k = easeOut(Math.min(1, (t - p.at) / p.dur))
+      const lo = Math.round(p.src - k * p.src), hi = Math.round(p.src + k * (p.n - 1 - p.src))
+      const { pts, colour, width, alpha } = p.ln
+      ctx.strokeStyle = colour
+      ctx.globalAlpha = alpha
+      ctx.lineWidth = Math.max(0.6, width * mm)
+      ctx.beginPath()
+      if (lo < p.lo) {
+        ctx.moveTo(pts[p.lo * 2] * mm, pts[p.lo * 2 + 1] * mm)
+        for (let i = p.lo - 1; i >= lo; i--) ctx.lineTo(pts[i * 2] * mm, pts[i * 2 + 1] * mm)
+      }
+      if (hi > p.hi) {
+        ctx.moveTo(pts[p.hi * 2] * mm, pts[p.hi * 2 + 1] * mm)
+        for (let i = p.hi + 1; i <= hi; i++) ctx.lineTo(pts[i * 2] * mm, pts[i * 2 + 1] * mm)
+      }
+      ctx.stroke()
+      p.lo = lo
+      p.hi = hi
+    }
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = "source-over"
+    if (!gridGone && t > end - 900) {
+      gridGone = true
+      svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: "ease-out", fill: "forwards" })
+    }
+    if (t < end) raf = requestAnimationFrame(frame)
+    else settle()
+  }
+  // the finished print takes over once the drawing is complete and the
+  // engine has delivered it; the build layers are then removed
+  function settle() {
+    const swap = () => {
+      heroFig.classList.add("settling")
+      requestAnimationFrame(() => heroFig.classList.remove("building"))
+      setTimeout(() => { build.remove(); svg.remove(); heroFig.classList.remove("settling") }, 1300)
+    }
+    if (heroFig.classList.contains("ready")) swap()
+    else heroFig.addEventListener("painted", swap, { once: true })
+  }
+  sheetIn.ready.then(() => { raf = requestAnimationFrame(frame) })
+  // a change of mind about motion mid-way: stop and show the print
+  quiet.addEventListener("change", () => { if (quiet.matches) { cancelAnimationFrame(raf); settle() } }, { once: true })
+}
+
 // ── demonstrations ──────────────────────────────────────────────────────────
 function drawDemos() {
   const grid = $("#demoGrid")
@@ -100,7 +255,6 @@ function drawDemos() {
     const fig = document.createElement("figure")
     fig.className = "poster"
     fig.dataset.demo = d.key
-    span(fig, i)
     const canvas = document.createElement("canvas")
     const m = d.data
     canvas.setAttribute("aria-label", t("gallery.demoAria", { n: i + 1, form: t(`form.${d.family}`) }))
@@ -124,7 +278,7 @@ function figureFor(p) {
   const fig = document.createElement("figure")
   fig.className = "poster published ready"
   fig.id = `p-${p.id}`
-  span(fig, shown++, PUBLISHED)
+  shown++
   const img = document.createElement("img")
   img.src = p.image
   img.loading = "lazy"
@@ -204,3 +358,4 @@ onLang(() => {
   loadPublished(true)
 })
 await setLang(savedLang())
+buildHero()

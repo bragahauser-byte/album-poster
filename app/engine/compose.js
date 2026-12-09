@@ -29,7 +29,11 @@ import { describe, hexToRgb, oklabToRgb, rgbToHex, rgbToOklab, saturate } from "
 import { composeWaves } from "./waves.js"
 import { composeField } from "./field.js"
 
-export const ALGORITHM = "0.4.0"
+export const ALGORITHM = "0.5.0"
+/** The key of the seeded random streams. It stays at 0.4.0 while a version
+ *  only adds options (0.5.0: layouts, reach, span, anchor, lines free to the
+ *  edges), so a seed keeps its shapes from one version to the next. */
+export const STREAMS = "0.4.0"
 
 /** Sheet in millimetres. Geometry is always computed on A3; larger A-series
  *  sizes have the same proportion and are scaled at export. */
@@ -67,6 +71,10 @@ export const DEFAULT_SETTINGS = {
   paper: "warm",
   path: "calendar",
   border: 0, // mm of bare paper around the ink
+  layout: "drift", // Field: where the grid of time × layers lies (field.js LAYOUTS)
+  reach: 0.4, // Field: share of strokes carried on past the grid, to the edges
+  span: 1, // Waves: size of the ribbon (above 1 it runs off the sheet)
+  anchor: [0.5, 0.44], // Waves: centre of the ribbon, as fractions of the sheet
   text: true,
 }
 
@@ -205,7 +213,7 @@ export function buildSessions(m, seed) {
 }
 
 function fieldComposition(recipe, settings, seed) {
-  const f = composeField(recipe, settings, seed, ALGORITHM, SHEET)
+  const f = composeField(recipe, settings, seed, STREAMS, SHEET)
   const L = f.listening
   const m = normalize(recipe)
   return {
@@ -236,7 +244,7 @@ function fieldComposition(recipe, settings, seed) {
 }
 
 function wavesComposition(recipe, settings, seed, m, sessions) {
-  const wv = composeWaves(m, sessions, settings, seed, ALGORITHM, SHEET)
+  const wv = composeWaves(m, sessions, settings, seed, STREAMS, SHEET)
   const totalMinutes = m.albums.reduce((s, a) => s + a.minutes, 0)
   return {
     algorithm: ALGORITHM,
@@ -277,7 +285,7 @@ export function compose(recipe) {
   const W = sheet.w, H = sheet.h
   const m = normalize(recipe)
   const surface = new Surface(W, H, 1.6)
-  const rng = stream(seed, "composition", ALGORITHM)
+  const rng = stream(seed, "composition", STREAMS)
   const grid = calendarGrid(m, sheet)
   const n = m.albums.length
 
