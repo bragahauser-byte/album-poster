@@ -139,9 +139,12 @@ export function composeWaves(m, sessions, settings, seed, algorithm, sheet) {
   const crinkles = sessions.filter((s) => s.fav > 0).map((s) => ({ day: s.day, k: clamp(Math.log2(1 + s.fav) * 0.012, 0.008, 0.05), order: 7 + (hash(s.album.key) % 4) }))
 
   // the composition: centred, a little above the middle to leave the key room
-  const cx = W / 2
-  const cy = H * 0.44
-  const Rout = Math.min(W, H) * 0.4
+  // (span and anchor move and grow the ribbon; past 1 its outer loops run
+  // off the sheet, and the sheet, not the grid, is what cuts them)
+  const [ax, ay] = Array.isArray(settings.anchor) ? settings.anchor : [0.5, 0.44]
+  const cx = W * clamp(+ax || 0.5, 0, 1)
+  const cy = H * clamp(+ay || 0.44, 0, 1)
+  const Rout = Math.min(W, H) * 0.4 * clamp(+settings.span || 1, 0.5, 2.5)
   const Rin = Rout * 0.16
 
   const rings = []

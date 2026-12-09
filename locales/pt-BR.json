@@ -79,7 +79,9 @@
   "gallery.d10": "Capas escuras: o fundo fica claro para que apareçam.",
   "gallery.d11": "A escuta cresce semana a semana.",
   "gallery.d12": "O mês de referência como Ondas.",
-  "gallery.d13": "O mês de referência como Marmorização.",
+  "gallery.d13": "Uma fita maior que a folha: um mês calmo e longo, visto de perto.",
+  "gallery.d14": "Capas escuras em fundo claro; o mês sobe em diagonal.",
+  "gallery.d15": "Seis álbuns em anéis concêntricos: o tempo gira em volta do centro.",
 
   "map.title": "DADOS → FORMA",
   "map.period.dt": "PERÍODO",
@@ -289,6 +291,12 @@
   "texture.porosity": "Porosidade",
 
   "comp.path": "Percurso",
+  "comp.layout": "Arranjo",
+  "comp.reach": "Alcance até as bordas",
+  "layout.drift": "Deriva",
+  "layout.diagonal": "Diagonal",
+  "layout.rise": "Subida",
+  "layout.radial": "Radial",
   "path.calendar": "Calendário",
   "path.descend": "Descida",
   "path.diagonal": "Diagonal",

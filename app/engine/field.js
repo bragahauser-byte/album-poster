@@ -44,6 +44,37 @@ const logNorm = (v, max, lo) => lo + (1 - lo) * (max > 0 ? Math.log1p(v) / Math.
 /** the area of the sheet that holds the grid, in mm (A3 portrait) */
 export const PLOT = { x0: 22, x1: 275, y0: 34, y1: 346 }
 
+/**
+ * Layouts: where the grid of time × layers lies on the sheet. The grid is
+ * always computed in PLOT coordinates (u = time, v = layer); a layout maps it
+ * onto the sheet. Only the placement changes: the data, the events and their
+ * weights are the same in every layout.
+ *   drift     time runs left to right, layers stacked (the original Field)
+ *   diagonal  time climbs from the lower left to the upper right
+ *   rise      time climbs from the bottom to the top, layers side by side
+ *   radial    time runs around a centre, layers are concentric rings
+ */
+export const LAYOUTS = ["drift", "diagonal", "rise", "radial"]
+const uc = (PLOT.x0 + PLOT.x1) / 2, vc = (PLOT.y0 + PLOT.y1) / 2
+export function layoutOf(kind, sheet) {
+  const W = sheet.w, H = sheet.h
+  if (kind === "diagonal") return { kind, affine: true, a: -0.5, su: 1.05, sv: 0.45, cx: W / 2, cy: H * 0.46 }
+  if (kind === "rise") return { kind, affine: true, a: -Math.PI / 2, su: 1.36, sv: 0.64, cx: W * 0.47, cy: H * 0.45 }
+  if (kind === "radial") return { kind, affine: false, cx: W / 2, cy: H * 0.45, r0: 30, r1: 122, a0: -Math.PI / 2, sweep: Math.PI * 2 * 0.94 }
+  return { kind: "drift", affine: true, a: 0, su: 1, sv: 1, cx: uc, cy: vc }
+}
+/** (u, v) in PLOT coordinates → (x, y) on the sheet */
+export function layoutPoint(lay, u, v) {
+  if (lay.affine) {
+    const du = (u - uc) * lay.su, dv = (v - vc) * lay.sv
+    const c = Math.cos(lay.a), s = Math.sin(lay.a)
+    return [lay.cx + du * c - dv * s, lay.cy + du * s + dv * c]
+  }
+  const t = (u - PLOT.x0) / (PLOT.x1 - PLOT.x0), q = (v - PLOT.y0) / (PLOT.y1 - PLOT.y0)
+  const ang = lay.a0 + t * lay.sweep, r = lay.r0 + q * (lay.r1 - lay.r0)
+  return [lay.cx + Math.cos(ang) * r, lay.cy + Math.sin(ang) * r]
+}
+
 function fallbackPalette(key) {
   const h0 = ((hash(key) % 360) * Math.PI) / 180
   return [0, 2.2, 4.1].map((dh, i) => {
@@ -229,9 +260,10 @@ export function composeField(recipe, settings, seed, algorithm, sheet) {
   const cols = L.mode === "days" ? L.daysInMonth + (L.undated ? 1 : 0) : Math.max(1, n)
   const colX = (c) => P.x0 + ((c + 0.5) * (P.x1 - P.x0)) / cols
   const rowY = (r) => P.y0 + ((r + 0.5) * (P.y1 - P.y0)) / Math.max(1, n)
+  const lay = layoutOf(settings.layout, sheet)
+  const at = (u, v) => layoutPoint(lay, u, v)
   for (const e of ev) {
-    e.x = colX(e.col)
-    e.y = rowY(e.album.rank)
+    ;[e.x, e.y] = at(colX(e.col), rowY(e.album.rank))
   }
   const rng = stream(seed, "field", algorithm)
 
@@ -259,8 +291,9 @@ export function composeField(recipe, settings, seed, algorithm, sheet) {
     let bestDay = null
     for (const [d, v] of total) if (bestDay == null || v > total.get(bestDay) || (v === total.get(bestDay) && d < bestDay)) bestDay = d
     const here = ev.filter((e) => e.day === bestDay)
-    const y = here.reduce((s, e) => s + e.y * e.amount, 0) / here.reduce((s, e) => s + e.amount, 0)
-    if (!attractors.some((a) => Math.hypot(a.x - colX(bestDay - 1), a.y - y) < 8)) attractors.push({ kind: "peak", x: colX(bestDay - 1), y, s: 0.5, R: 22, spin: rng.next() < 0.5 ? -1 : 1, day: bestDay })
+    const v = here.reduce((s, e) => s + rowY(e.album.rank) * e.amount, 0) / here.reduce((s, e) => s + e.amount, 0)
+    const [px, py] = at(colX(bestDay - 1), v)
+    if (!attractors.some((a) => Math.hypot(a.x - px, a.y - py) < 8)) attractors.push({ kind: "peak", x: px, y: py, s: 0.5, R: 22, spin: rng.next() < 0.5 ? -1 : 1, day: bestDay })
   }
 
   // ── interference: the leading album changes from one day to the next ─────
@@ -270,9 +303,9 @@ export function composeField(recipe, settings, seed, algorithm, sheet) {
     for (let i = 1; i < d.length; i++) {
       const a = turbulence.lead(d[i - 1]), b = turbulence.lead(d[i])
       if (a === b) continue
-      const ax = colX(d[i - 1] - 1), bx = colX(d[i] - 1), ay = rowY(a.rank), by = rowY(b.rank)
+      const [ax, ay] = at(colX(d[i - 1] - 1), rowY(a.rank)), [bx, by] = at(colX(d[i] - 1), rowY(b.rank))
       const wa = ev.find((e) => e.album === a && e.day === d[i - 1]).w, wb = ev.find((e) => e.album === b && e.day === d[i]).w
-      crossings.push({ x: (ax + bx) / 2, y: (ay + by) / 2, s: 0.25 + 0.35 * Math.min(wa, wb), r: Math.max(10, Math.hypot(bx - ax, by - ay) * 0.6), spin: by > ay ? 1 : -1, from: a.rank, to: b.rank, day: d[i] })
+      crossings.push({ x: (ax + bx) / 2, y: (ay + by) / 2, s: 0.25 + 0.35 * Math.min(wa, wb), r: Math.max(10, Math.hypot(bx - ax, by - ay) * 0.6), spin: b.rank > a.rank ? 1 : -1, from: a.rank, to: b.rank, day: d[i] })
     }
   }
 
@@ -282,11 +315,32 @@ export function composeField(recipe, settings, seed, algorithm, sheet) {
   const yc = (P.y0 + P.y1) / 2, hh = (P.y1 - P.y0) / 2
   const CONVERGE = 0.5
   const nz = noise2(`${seed}/${algorithm}`)
+  // the carrying flow, in the layout's own frame: forward in time, and
+  // towards the middle layer
+  const ca = Math.cos(lay.a ?? 0), sa = Math.sin(lay.a ?? 0)
+  const base = lay.kind === "drift"
+    ? (x, y) => [0.8, (-CONVERGE * (y - yc)) / hh]
+    : lay.affine
+    ? (x, y) => {
+        const dv = (-(x - lay.cx) * sa + (y - lay.cy) * ca) / lay.sv
+        const lu = 0.8, lv = (-CONVERGE * dv) / hh
+        // the same vector turned onto the sheet, with its length kept
+        const sx = lu * lay.su * ca - lv * lay.sv * sa, sy = lu * lay.su * sa + lv * lay.sv * ca
+        const k = Math.hypot(lu, lv) / (Math.hypot(sx, sy) || 1)
+        return [sx * k, sy * k]
+      }
+    : (x, y) => {
+        const dx = x - lay.cx, dy = y - lay.cy, r = Math.hypot(dx, dy) || 1e-6
+        const ox = dx / r, oy = dy / r
+        const rm = (lay.r0 + lay.r1) / 2, hr = (lay.r1 - lay.r0) / 2
+        const lv = (-CONVERGE * (r - rm)) / hr
+        return [0.8 * -oy + lv * ox, 0.8 * ox + lv * oy]
+      }
   const NS = 1 / 38 // turbulence scale: ~38 mm eddies
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
     const x = i * G, y = j * G
-    // time carries the pigment to the right and gathers the layers
-    let vx = 0.8, vy = (-CONVERGE * (y - yc)) / hh
+    // time carries the pigment forward and gathers the layers
+    let [vx, vy] = base(x, y)
     for (const e of ev) {
       const dx = x - e.x, dy = y - e.y, d2 = dx * dx + dy * dy
       const sg = 6 + 10 * e.w
@@ -360,7 +414,10 @@ export function composeField(recipe, settings, seed, algorithm, sheet) {
   const STEP = 1
   const lines = []
   const order = [...ev].sort((a, b) => a.col - b.col || a.album.rank - b.album.rank)
-  const inside = (x, y) => x >= 10 && x <= W - 10 && y >= 10 && y <= H - 10
+  // a line may run to the physical edge of the sheet and off it (the canvas
+  // cuts it there); the grid only places the sources, it never stops a line
+  const EDGE = 6
+  const inside = (x, y) => x >= -EDGE && x <= W + EDGE && y >= -EDGE && y <= H + EDGE
   const trace = (x, y, steps, dir) => {
     const out = []
     for (let s = 0; s < steps; s++) {
@@ -374,8 +431,12 @@ export function composeField(recipe, settings, seed, algorithm, sheet) {
     }
     return out
   }
+  // reach: a share of each event's strokes is carried much further, so the
+  // pigment crosses the grid and travels on to the edges of the sheet
+  const reach = clamp(settings.reach ?? 0, 0, 1)
   for (const e of order) {
     const r = stream(seed, "source", e.album.key, e.col)
+    const rr = stream(seed, "reach", e.album.key, e.col)
     const K = Math.max(2, Math.round((BUDGET * e.w) / wsum))
     const r0 = 1.5 + 5 * e.w
     const len = (40 + 160 * e.w) * flowGain
@@ -383,15 +444,17 @@ export function composeField(recipe, settings, seed, algorithm, sheet) {
     for (let k = 0; k < K; k++) {
       const ang = r.next() * Math.PI * 2, rad = Math.sqrt(r.next()) * r0
       const x = e.x + Math.cos(ang) * rad, y = e.y + Math.sin(ang) * rad
-      const back = trace(x, y, Math.round((0.4 * len) / STEP), -1)
-      const fwd = trace(x, y, Math.round((0.6 * len) / STEP), 1)
+      const far = reach > 0 && rr.next() < reach * 0.2
+      const span = far ? len * (2.2 + 2.4 * reach) : len
+      const back = trace(x, y, Math.round((0.4 * span) / STEP), -1)
+      const fwd = trace(x, y, Math.round((0.6 * span) / STEP), 1)
       const pts = []
       for (let i = back.length - 2; i >= 0; i -= 2) pts.push(back[i], back[i + 1])
       pts.push(x, y, ...fwd)
       if (pts.length < 6) continue
       const u = (k + 0.5) / K
       const colour = (inks.find((c) => u <= c.upTo + 1e-9) ?? inks[inks.length - 1]).hex
-      lines.push({ pts: Float32Array.from(pts), colour, width: 0.1 + 0.4 * e.w, alpha: 0.3 + 0.45 * e.w, album: e.album.rank, col: e.col })
+      lines.push({ pts: Float32Array.from(pts), colour, width: (0.1 + 0.4 * e.w) * (far ? 0.55 : 1), alpha: (0.3 + 0.45 * e.w) * (far ? 0.6 : 1), album: e.album.rank, col: e.col, src: back.length / 2 })
     }
   }
 
@@ -406,6 +469,7 @@ export function composeField(recipe, settings, seed, algorithm, sheet) {
     attractors,
     crossings,
     turbulence: { T: +T.toFixed(4), measured: turbulence.T, switching: turbulence.switching, weekly: turbulence.weekly, overlap: turbulence.overlap },
+    layout: lay,
     grid: { ...P, cols, rows: n, mode: L.mode, undated: L.undated, colX: Array.from({ length: cols }, (_, c) => colX(c)), rowY: Array.from({ length: n }, (_, r) => rowY(r)) },
     inks: albumInks.map((x) => x.map((c) => c.hex)),
     palette: [ground.hex, ...albumInks.flatMap((x) => x.map((c) => c.hex))],

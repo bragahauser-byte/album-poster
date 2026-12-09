@@ -6,6 +6,7 @@
 import { ALGORITHM, DEFAULT_SETTINGS, FAMILIES, PATHS, SHEET, compose } from "./engine/compose.js"
 import { PAPERS, blueprintSvg, posterSvg, posterText, renderPoster } from "./engine/render.js"
 import { fieldBlueprint } from "./engine/blueprint.js"
+import { LAYOUTS } from "./engine/field.js"
 import { describeCharacter } from "./engine/character.js"
 import { readAlbum, searchAlbums } from "./lookup.js"
 import { extractPalette } from "./engine/palette.js"
@@ -591,6 +592,10 @@ function buildComposition() {
   return [
     !["field", "waves"].includes(st.family) && h("div", { class: "field" }, h("span", {}, t("comp.path")),
       seg(Object.keys(PATHS).map((k) => [k, t(`path.${k}`)]), st.path, (v) => { st.path = v; changed("composition") })),
+    // Field: where the grid of time × layers lies, and how far lines travel
+    st.family === "field" && h("div", { class: "field" }, h("span", {}, t("comp.layout")),
+      seg(LAYOUTS.map((k) => [k, t(`layout.${k}`)]), st.layout ?? "drift", (v) => { st.layout = v; changed("composition") }, 2)),
+    st.family === "field" && slider(t("comp.reach"), "reach"),
     h("div", { class: "field" },
       h("span", { class: "label-row" }, t("comp.seed"), h("output", {}, t("comp.algorithm", { v: ALGORITHM }))),
       h("div", { class: "row" },

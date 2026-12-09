@@ -79,7 +79,9 @@
   "gallery.d10": "Dark covers: the ground turns light so they read.",
   "gallery.d11": "Listening grows week by week.",
   "gallery.d12": "The reference month as Waves.",
-  "gallery.d13": "The reference month as Marbling.",
+  "gallery.d13": "A ribbon larger than the sheet: a long, calm month, seen up close.",
+  "gallery.d14": "Dark covers on a light ground; the month climbs on a diagonal.",
+  "gallery.d15": "Six albums as concentric rings: time turns around the centre.",
 
   "map.title": "DATA → FORM",
   "map.period.dt": "PERIOD",
@@ -289,6 +291,12 @@
   "texture.porosity": "Porosity",
 
   "comp.path": "Path",
+  "comp.layout": "Arrangement",
+  "comp.reach": "Reach to the edges",
+  "layout.drift": "Drift",
+  "layout.diagonal": "Diagonal",
+  "layout.rise": "Rise",
+  "layout.radial": "Radial",
   "path.calendar": "Calendar",
   "path.descend": "Descend",
   "path.diagonal": "Diagonal",

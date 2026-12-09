@@ -79,7 +79,9 @@
   "gallery.d10": "Portadas oscuras: el fondo se vuelve claro para que se lean.",
   "gallery.d11": "La escucha crece semana a semana.",
   "gallery.d12": "El mes de referencia como Ondas.",
-  "gallery.d13": "El mes de referencia como Marmolado.",
+  "gallery.d13": "Una cinta más grande que la hoja: un mes largo y calmo, visto de cerca.",
+  "gallery.d14": "Portadas oscuras sobre fondo claro; el mes sube en diagonal.",
+  "gallery.d15": "Seis álbumes en anillos concéntricos: el tiempo gira alrededor del centro.",
 
   "map.title": "DATOS → FORMA",
   "map.period.dt": "PERIODO",
@@ -289,6 +291,12 @@
   "texture.porosity": "Porosidad",
 
   "comp.path": "Recorrido",
+  "comp.layout": "Disposición",
+  "comp.reach": "Alcance hasta los bordes",
+  "layout.drift": "Deriva",
+  "layout.diagonal": "Diagonal",
+  "layout.rise": "Ascenso",
+  "layout.radial": "Radial",
   "path.calendar": "Calendario",
   "path.descend": "Descenso",
   "path.diagonal": "Diagonal",

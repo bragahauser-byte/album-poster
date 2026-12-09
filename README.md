@@ -1,6 +1,6 @@
 # album-poster
 
-> **Protótipo funcional (v0.4.0).** Uma ferramenta web de design gráfico generativo: o mês de escuta de uma pessoa vira um pôster. Cada álbum é um pigmento tirado da capa; quando e quanto foi ouvido decide por onde ele flui. `album-poster` é um nome técnico provisório; o nome do produto ainda não foi escolhido.
+> **Protótipo funcional (v0.5.0).** Uma ferramenta web de design gráfico generativo: o mês de escuta de uma pessoa vira um pôster. Cada álbum é um pigmento tirado da capa; quando e quanto foi ouvido decide por onde ele flui. `album-poster` é um nome técnico provisório; o nome do produto ainda não foi escolhido.
 
 Não é uma retrospectiva de streaming. É uma ferramenta para criar um objeto gráfico. A pessoa escreve o nome dos álbuns que ouviu num mês; a capa empresta as cores e o consenso sobre a música (gênero, andamento, volume, duração das faixas) decide a forma. Se quiser, informa também as faixas favoritas, as reproduções, o tempo de escuta e os dias. O sistema trata isso como os gestos de quem faz suminagashi:
 - cada sessão de escuta pinga tinta na água, com as cores do álbum;

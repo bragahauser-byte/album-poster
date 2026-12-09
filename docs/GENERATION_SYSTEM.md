@@ -1,6 +1,6 @@
 # Sistema generativo
 
-> Algoritmo `0.4.0`, implementado em `app/engine/` e testado em `test/field.test.mjs`, `test/waves.test.mjs`, `test/compose.test.mjs` e `test/blueprint.test.mjs`.
+> Algoritmo `0.5.0` (as sequências aleatórias seguem com a chave `0.4.0`, então uma semente mantém suas formas), implementado em `app/engine/` e testado em `test/field.test.mjs`, `test/waves.test.mjs`, `test/compose.test.mjs` e `test/blueprint.test.mjs`.
 
 ## 0.4.0: Field, a forma padrão
 
@@ -129,9 +129,28 @@ Cada linha:
 - tem cor dada pela paleta do álbum. A linha `k` de `K` usa a cor cuja fatia acumulada contém `(k + ½)/K`, ou seja, as cores aparecem na proporção em que cobrem a capa;
 - é desenhada em ordem de tempo (coluna) e depois de álbum.
 
+**Até as bordas (0.5.0):** a grade só posiciona as fontes; ela nunca interrompe uma linha. Uma linha segue até a borda física da folha (e 6 mm além, onde o canvas a corta). Antes, toda linha parava 10 mm antes da borda.
+
+**Alcance (0.5.0, `reach`, padrão 0,4):** uma fração `0,2·alcance` das linhas de cada evento é levada muito mais longe, `L·(2,2 + 2,4·alcance)`, com 55% da espessura e 60% da opacidade: fios finos que atravessam a grade e chegam às extremidades. Quais linhas vão longe vem de uma sequência própria da semente (`reach`), então as outras linhas não mudam.
+
 **Mistura óptica:** `multiply` sobre fundo claro, `screen` sobre fundo escuro. Onde camadas se encontram, as cores se misturam. Não ficam faixas separadas.
 
 **Legibilidade:** um pigmento a menos de ΔE OKLab 0,14 do fundo tem a luminância deslocada em passos de 0,05 até se separar.
+
+### 4b. Arranjos (0.5.0, `layout`)
+
+A grade tempo × camadas é sempre calculada no retângulo `PLOT`; o arranjo só decide onde ela fica na folha. Dados, eventos e pesos são os mesmos em todos.
+
+| Arranjo | Tempo | Camadas |
+|---|---|---|
+| `drift` (padrão) | da esquerda para a direita | empilhadas de cima para baixo |
+| `diagonal` | sobe do canto inferior esquerdo ao superior direito (−0,5 rad) | perpendiculares à diagonal |
+| `rise` | de baixo para cima | lado a lado |
+| `radial` | gira em volta de um centro (94% de uma volta) | anéis concêntricos, de 30 a 122 mm |
+
+O fluxo que carrega o pigmento ("para frente no tempo, em direção à camada do meio") é calculado no referencial do arranjo e girado para a folha com o mesmo comprimento. O blueprint do editor desenha a grade pelo mesmo mapeamento.
+
+**Waves (0.5.0):** `span` (tamanho da fita; acima de 1 os laços externos saem da folha) e `anchor` (centro da fita, em frações da folha). Padrão 1 e (0,5; 0,44), o desenho de 0.4.0.
 
 ### 5. Fundo calculado (sem sorteio)
 

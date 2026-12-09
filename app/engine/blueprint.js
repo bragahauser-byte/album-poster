@@ -18,6 +18,8 @@
 // then straight to its label. Labels on a side are sorted by the height of
 // their anchors and never reorder, so no two leaders cross.
 
+import { PLOT, layoutPoint } from "./field.js"
+
 const f = (v) => (+v).toFixed(1)
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 export const GUTTER = 128
@@ -37,6 +39,9 @@ export function fieldBlueprint(comp, { mode = "callouts", t, monthName = "" } = 
   const top = G.y0, bottom = G.y1
 
   // ── grid ────────────────────────────────────────────────────────────────
+  // drawn in the plot's own coordinates; a layout other than drift turns it
+  // onto the sheet (below), exactly as the engine placed the events
+  const g0 = out.length
   const colW = (G.x1 - G.x0) / G.cols
   for (let c = 0; c <= G.cols; c++) {
     const x = G.x0 + c * colW
@@ -68,6 +73,8 @@ export function fieldBlueprint(comp, { mode = "callouts", t, monthName = "" } = 
     const inks = F.inks[r] ?? []
     inks.forEach((hex, i) => out.push(`<rect x="${f(G.x0 + 1.2 + i * 2.4)}" y="${f(y - (bottom - top) / rows / 2 + 1.2)}" width="1.8" height="4" fill="${hex}" class="bp-ink"/>`))
   })
+
+  placeGrid(out, g0, F.layout, G)
 
   // ── flow field: one traced line per event (a quiet sample) ─────────────
   const sample = []
@@ -106,7 +113,10 @@ export function fieldBlueprint(comp, { mode = "callouts", t, monthName = "" } = 
 
   // ── final composition: where the layers gather ──────────────────────────
   const yc = (top + bottom) / 2
+  const fin = out.length
   out.push(`<path d="M${f(G.x1 - 18)} ${f(top + 8)} L${f(G.x1)} ${f(yc)} L${f(G.x1 - 18)} ${f(bottom - 8)}" class="bp-final"/>`)
+  placeGrid(out, fin, F.layout, G)
+  const P = (u, v) => (F.layout && F.layout.kind !== "drift" ? layoutPoint(F.layout, u, v) : [u, v])
 
   // ── callouts ────────────────────────────────────────────────────────────
   const biggest = F.events.reduce((b, e) => (!b || e.w > b.w ? e : b), null)
@@ -123,15 +133,15 @@ export function fieldBlueprint(comp, { mode = "callouts", t, monthName = "" } = 
   const fmt = (v) => (v == null ? "—" : v.toFixed(2))
   const period = G.mode === "days" ? t("bp.periodDays", { month: monthName, days: L.daysInMonth }) : t("bp.periodAlbums", { month: monthName })
   const items = [
-    { key: "period", at: [(G.x0 + G.x1) / 2, bottom + 2], text: period },
-    { key: "layers", at: [G.x0, G.rowY[0] ?? top], text: t("bp.layersText", { n: rows }) },
+    { key: "period", at: P((G.x0 + G.x1) / 2, bottom + 2), text: period },
+    { key: "layers", at: P(G.x0, G.rowY[0] ?? top), text: t("bp.layersText", { n: rows }) },
     biggest && { key: "events", at: [biggest.x, biggest.y], text: t("bp.eventsText", { n: F.events.length }) },
     fav && { key: "repeated", at: [fav.x, fav.y + 3], text: t("bp.repeatedText", { n: L.albums.reduce((s, a) => s + a.favorites.length, 0) }) },
-    rows && { key: "pigments", at: [G.x0 + 2, (G.rowY[rows - 1] ?? top) - (bottom - top) / rows / 2 + 3], text: t("bp.pigmentsText") },
+    rows && { key: "pigments", at: P(G.x0 + 2, (G.rowY[rows - 1] ?? top) - (bottom - top) / rows / 2 + 3), text: t("bp.pigmentsText") },
     attr && { key: "attractors", at: [attr.x + attr.R * 0.7, attr.y - attr.R * 0.7], text: t("bp.attractorsText", { n: F.attractors.length }) },
     flowMid && { key: "flow", at: flowMid, text: t("bp.flowText") },
-    { key: "turbulence", at: turbAt ? [turbAt.x, turbAt.y] : [(G.x0 + G.x1) / 2, yc], text: t("bp.turbulenceText", { T: fmt(T.T), s: fmt(T.switching), w: fmt(T.weekly), o: fmt(T.overlap) }) },
-    { key: "final", at: [G.x1, yc], text: t("bp.finalText") },
+    { key: "turbulence", at: turbAt ? [turbAt.x, turbAt.y] : P((G.x0 + G.x1) / 2, yc), text: t("bp.turbulenceText", { T: fmt(T.T), s: fmt(T.switching), w: fmt(T.weekly), o: fmt(T.overlap) }) },
+    { key: "final", at: P(G.x1, yc), text: t("bp.finalText") },
   ].filter(Boolean).map((it, i) => ({ ...it, n: i + 1, title: t(`bp.${it.key}`) }))
 
   const labels = []
@@ -227,6 +237,44 @@ ${out.join("\n")}
 ${labels.join("\n")}
 </svg>`
   return { svg, items }
+}
+
+/**
+ * Turns the marks drawn in plot coordinates (out[from…]) onto the sheet. An
+ * affine layout wraps them in one transform; the radial layout redraws each
+ * line as a curve through the same mapping the engine used, and moves each
+ * label to its mapped point.
+ */
+function placeGrid(out, from, lay, G) {
+  if (!lay || lay.kind === "drift") return
+  const marks = out.splice(from)
+  if (lay.affine) {
+    const c = Math.cos(lay.a), s = Math.sin(lay.a)
+    const uc = (PLOT.x0 + PLOT.x1) / 2, vc = (PLOT.y0 + PLOT.y1) / 2
+    const a = lay.su * c, b = lay.su * s, cc = -lay.sv * s, d = lay.sv * c
+    const e = lay.cx - a * uc - cc * vc, ff = lay.cy - b * uc - d * vc
+    out.push(`<g transform="matrix(${[a, b, cc, d, e, ff].map((v) => v.toFixed(4)).join(" ")})">`, ...marks, "</g>")
+    return
+  }
+  const num = (m, k) => +(m.match(new RegExp(` ${k}="([-\\d.]+)"`)) ?? [])[1]
+  for (const m of marks) {
+    if (m.startsWith("<line")) {
+      const x1 = num(m, "x1"), y1 = num(m, "y1"), x2 = num(m, "x2"), y2 = num(m, "y2")
+      const cls = (m.match(/class="([^"]+)"/) ?? [])[1] ?? "bp-grid"
+      let dd = ""
+      for (let i = 0; i <= 48; i++) {
+        const [x, y] = layoutPoint(lay, x1 + ((x2 - x1) * i) / 48, y1 + ((y2 - y1) * i) / 48)
+        dd += `${i ? "L" : "M"}${f(x)} ${f(y)}`
+      }
+      out.push(`<path d="${dd}" class="${cls}"/>`)
+    } else if (m.startsWith("<text") || m.startsWith("<rect")) {
+      const x = num(m, "x"), y = num(m, "y")
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+      const [px, py] = layoutPoint(lay, x, y)
+      out.push(m.replace(/ x="[-\d.]+"/, ` x="${f(px)}"`).replace(/ y="[-\d.]+"/, ` y="${f(py)}"`))
+    }
+    // the final chevron has no meaning around a centre: left out
+  }
 }
 
 /** words to lines of at most n characters */
